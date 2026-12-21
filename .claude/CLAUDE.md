@@ -119,7 +119,7 @@ StepIngredient (links steps to recipe ingredients)
 
 **Authentication:**
 - JWT-based (`djangorestframework-simplejwt`), `IsAuthenticated` is the default DRF permission class
-- Access tokens live 5 minutes (`SIMPLE_JWT.ACCESS_TOKEN_LIFETIME`), refresh tokens live 7 days
+- Access tokens live 30 minutes (`SIMPLE_JWT.ACCESS_TOKEN_LIFETIME`), refresh tokens live 7 days
 - `my_recipes/auth_views.py` defines a `register` view (`AllowAny`, creates a `User`), but **it is not wired into any `urlpatterns`** — there is currently no public self-service signup route. New users are created via `createsuperuser`/Django admin, or the bootstrap superuser described below.
 - Superuser bootstrapped at container startup from `DJ_SUPERUSER`/`DJ_PASSWORD` env vars — see `django2/wait_for_db.sh`, which also waits for Postgres to accept connections and runs migrations before `exec`'ing the Dockerfile's `CMD`.
 
@@ -134,21 +134,27 @@ StepIngredient (links steps to recipe ingredients)
 - `pages/` - Route-based components
   - `index.vue` - Recipe list with search and ingredient filtering
   - `recipes/[id].vue` - Recipe detail view
-  - `recipes/new.vue` - Create-recipe route; thin wrapper rendering `<RecipesForm />`
-  - `recipes/[id]-edit.vue` - Edit-recipe route; also just wraps `<RecipesForm />` (Nuxt resolves the `[id]` param, `Form.vue` handles create vs. edit internally)
-  - `login.vue` - Authentication page
+  - `recipes/new.vue` - Create-recipe route; thin wrapper rendering `<RecipesForm />`, with `definePageMeta({ middleware: 'auth' })`
+  - `recipes/[id]-edit.vue` - Edit-recipe route; also just wraps `<RecipesForm />` with the `auth` middleware (Nuxt resolves the `[id]` param, `Form.vue` handles create vs. edit internally)
+  - `login.vue` - Authentication page; after sign-in it follows the `?redirect=` query (same-site `/…` paths only, never `//host` or `/login`), else `/`
 - `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue`/`ListViewItem.vue`, `StepList.vue`/`StepListItem.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`
 - `components/navigation/NavBar.vue`
 - `composables/`
   - `recipeUtils.ts` - Recipe/ingredient API client (list, get, search, create, update, backup/restore/download, plus `convertRecipeToFormData()` which flattens an API `Recipe` back into the `RecipeCreatePayload` shape the form edits)
-  - `useAuth.ts` - Token state (`useState`-backed), login/logout, localStorage persistence (`tokens` key), and `makeAuthRequest()` — the wrapper nearly every API call goes through
-- `middleware/auth.ts` - Route middleware redirecting unauthenticated users to `/login`
-- `plugins/auth.ts` - Calls `initAuth()` on app init to hydrate token state from localStorage
-- `plugins/auth-handler.ts` - Provides a `$api` `$fetch` instance (`nuxtApp.$api`) whose `onResponse`/`onResponseError` hooks redirect to `/login` on 401/403
+  - `useAuth.ts` - Token state (`useState`-backed), login/logout, localStorage persistence (`tokens` key, written only by `persistTokens()`), session validation in `initAuth()`, single-flight `refreshAccessToken()`, and `makeAuthRequest()` — the wrapper nearly every API call goes through
+  - `useRecipeDraft.ts` - Saves/loads/clears an in-progress recipe form in localStorage, keyed per recipe (`recipeDraft:new` or `recipeDraft:<id>`)
+- `middleware/auth.ts` - Route middleware redirecting unauthenticated users to `/login?redirect=<path>`; applied via `definePageMeta` on `index`, `recipes/[id]`, `recipes/new` and `recipes/[id]-edit`
+- `plugins/auth.ts` - Awaits `initAuth()` on app init so middleware sees the validated session
+- `plugins/auth-handler.ts` - Provides a plain `$api` `$fetch` instance (`nuxtApp.$api`) used for the token endpoints. It deliberately has **no** 401/403 redirect hooks, so a failed login or refresh call never navigates by itself
 - `types/recipe.types.ts` - TypeScript definitions, including the `RecipeCreatePayload`/`RecipeIngredientInput`/`RecipeStepInput`/`StepIngredientReference` shapes used by the create/edit flow
 - `nuxt.config.ts` - `ssr: false`, `runtimeConfig.public.baseURL` (from `API_BASE`), dev-only `nitro.devProxy` forwarding `/api/` to `http://django2:8000/api/`
 
-**Auth token flow:** `useAuth.makeAuthRequest()` catches 401s, calls `refreshAccessToken()`, and retries the original request once; it also proactively schedules a refresh ~1 minute before the access token's `exp` claim (decoded client-side from the JWT) via `scheduleTokenRefresh()`. This is separate from, and in addition to, the reactive 401/403 handling in `plugins/auth-handler.ts`.
+**Auth token flow** (all in `useAuth.ts`; this is the only place that redirects on auth failure):
+- `initAuth()` runs at startup: it drops the stored session if the refresh token is missing/expired, refreshes if only the access token is expired, otherwise schedules the next refresh. Both `exp` claims are decoded client-side from the JWTs.
+- A shared (module-scope) timer refreshes ~1 minute before the access token's `exp` (`scheduleTokenRefresh()`); `logout()` cancels it.
+- `refreshAccessToken()` is single-flight: concurrent callers share one in-flight `POST /token/refresh/`. It resolves to `ok`, `rejected` (refresh token missing/expired or refused with a 4xx — session cleared) or `unavailable` (network error/5xx — session kept).
+- `makeAuthRequest()` on a 401 refreshes (or reuses a refresh another request just finished) and replays the original request **once** with the same body. A final 401, a `rejected` refresh, or any 403 clears the session and navigates to `/login?redirect=<current fullPath>`. On `unavailable` it does not redirect; it throws the refresh's own error (network/5xx) instead of the stale 401.
+- Draft safety: `Form.vue` writes the form to localStorage (`useRecipeDraft`) before every create (POST) and edit (PUT) and clears it only after the server confirms the save. After a failed save it stays on the form, so a redirect to login isn't overridden; on return from login the form restores the draft. Cancel discards it.
 
 **API Integration:**
 - `API_BASE` environment variable passed at build time (via `docker-compose.yml`'s `nuxt.build.args`)
@@ -251,7 +257,7 @@ Then access frontend at the exposed dev server URL. Note: This runs within the c
 - Superuser created at startup via `wait_for_db.sh` entrypoint script
 - JWT tokens generated upon login (`POST /api/token/`) and refreshed via `POST /api/token/refresh/`
 - Requests to `/api/` endpoints require an `Authorization: Bearer <token>` header
-- SimpleJWT library handles token generation/validation; frontend handles storage, proactive refresh, and 401/403 redirect-to-login (see Frontend Architecture above)
+- SimpleJWT library handles token generation/validation; frontend handles storage, proactive/reactive refresh with a single replay, and redirect-to-login on a dead session (see Auth token flow above)
 
 **Ingredient Filtering:**
 - Each ingredient in query params is an additional filter (AND logic)
@@ -315,9 +321,9 @@ nuxt/                        # Frontend
 ├── recipe_client/           # Nuxt app root
 │   ├── pages/                # index.vue, login.vue, recipes/[id].vue, recipes/new.vue, recipes/[id]-edit.vue
 │   ├── components/           # recipes/ (Form, CreateIngredients, CreateSteps, lists, backup/restore, ...), navigation/NavBar.vue
-│   ├── composables/          # recipeUtils.ts, useAuth.ts
-│   ├── middleware/auth.ts    # Redirects unauthenticated users to /login
-│   ├── plugins/               # auth.ts (init), auth-handler.ts ($api with 401/403 redirect)
+│   ├── composables/          # recipeUtils.ts, useAuth.ts, useRecipeDraft.ts
+│   ├── middleware/auth.ts    # Redirects unauthenticated users to /login?redirect=<path>
+│   ├── plugins/               # auth.ts (init), auth-handler.ts (plain $api, no redirect hooks)
 │   ├── types/recipe.types.ts
 │   ├── layouts/default.vue
 │   ├── nuxt.config.ts

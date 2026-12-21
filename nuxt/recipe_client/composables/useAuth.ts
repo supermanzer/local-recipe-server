@@ -26,12 +26,23 @@ interface StoredTokens {
     refresh: string | null
 }
 
+/**
+ * Outcome of a refresh attempt:
+ *  - ok: new access token stored
+ *  - rejected: the refresh token is missing, expired, or refused by the server (4xx); the session is dead
+ *  - unavailable: network error or 5xx; the session is untouched and may work on a later attempt
+ */
+type RefreshResult =
+    | { status: 'ok' }
+    | { status: 'rejected' }
+    | { status: 'unavailable', error: unknown }
+
 const TOKEN_KEY = 'tokens'
 const REFRESH_BEFORE_EXPIRY_MS = 60_000 // Refresh 1 minute before expiry
 
 // Shared across every useAuth() call (the app is an SPA, so module scope is per-browser-tab).
 let refreshTimeout: ReturnType<typeof setTimeout> | null = null
-let refreshInFlight: Promise<boolean> | null = null
+let refreshInFlight: Promise<RefreshResult> | null = null
 
 /**
  * Returns the `exp` claim of a JWT in milliseconds, or null if it can't be decoded.
@@ -151,6 +162,11 @@ export const useAuth = () => {
         await navigateTo({ path: '/login', query: { redirect: current.fullPath } })
     }
 
+    const statusOf = (err: unknown): number | undefined => {
+        const e = err as { status?: number, response?: { status?: number } } | null
+        return e?.status ?? e?.response?.status
+    }
+
     const getTokenExpirationTime = (): number | null => getJwtExpiry(accessToken.value)
 
     const scheduleTokenRefresh = () => {
@@ -167,10 +183,10 @@ export const useAuth = () => {
         }, delay)
     }
 
-    const requestNewAccessToken = async (): Promise<boolean> => {
+    const requestNewAccessToken = async (): Promise<RefreshResult> => {
         if (!refreshToken.value || isExpired(refreshToken.value)) {
             clearSession()
-            return false
+            return { status: 'rejected' }
         }
 
         try {
@@ -182,10 +198,16 @@ export const useAuth = () => {
             })
             persistTokens({ access, refresh: refreshToken.value })
             scheduleTokenRefresh()
-            return true
-        } catch {
-            clearSession()
-            return false
+            return { status: 'ok' }
+        } catch (err) {
+            const status = statusOf(err)
+            // Only a 4xx means the server refused the refresh token. Network errors and 5xx
+            // say nothing about the session, so keep it.
+            if (status !== undefined && status >= 400 && status < 500) {
+                clearSession()
+                return { status: 'rejected' }
+            }
+            return { status: 'unavailable', error: err }
         }
     }
 
@@ -193,7 +215,7 @@ export const useAuth = () => {
      * Exchanges the refresh token for a new access token.
      * Single-flight: concurrent callers share one in-flight request.
      */
-    const refreshAccessToken = (): Promise<boolean> => {
+    const refreshAccessToken = (): Promise<RefreshResult> => {
         if (!refreshInFlight) {
             refreshInFlight = requestNewAccessToken().finally(() => {
                 refreshInFlight = null
@@ -256,11 +278,6 @@ export const useAuth = () => {
         return { Authorization: `Bearer ${accessToken.value}` }
     }
 
-    const statusOf = (err: unknown): number | undefined => {
-        const e = err as { status?: number, response?: { status?: number } } | null
-        return e?.status ?? e?.response?.status
-    }
-
     const makeAuthRequest = async <T>(url: string, method: "GET" | "POST" | "PUT" | "DELETE", body: object = {}): Promise<T> => {
         const requestFunc = () => {
             const options: Record<string, unknown> = {
@@ -292,9 +309,17 @@ export const useAuth = () => {
             // If another request already refreshed the token since this one was sent, just replay;
             // otherwise refresh (shared with any concurrent 401s).
             const alreadyRefreshed = accessToken.value !== null && accessToken.value !== tokenUsed
-            if (!alreadyRefreshed && !(await refreshAccessToken())) {
-                await endSession()
-                throw err
+            if (!alreadyRefreshed) {
+                const refreshed = await refreshAccessToken()
+                if (refreshed.status === 'rejected') {
+                    await endSession()
+                    throw err
+                }
+                if (refreshed.status === 'unavailable') {
+                    // Not a verdict on the session: no redirect. Surface the refresh failure
+                    // (network/5xx) rather than the stale 401, so the message isn't "check your credentials".
+                    throw refreshed.error
+                }
             }
 
             // Replay the original request exactly once

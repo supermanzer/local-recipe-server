@@ -64,11 +64,6 @@ const isSubmitting = ref(false);
 const saveError = ref('');
 const restoredDraft = ref(false);
 
-definePageMeta({
-    name: name.value,
-    middleware: ['auth']
-});
-
 const formData = ref<RecipeCreatePayload>({
     name: '',
     ingredients: [],
