@@ -58,6 +58,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files (admin CSS/JS) from the app process. runserver did this
+    # implicitly; gunicorn does not. Must sit directly after SecurityMiddleware.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -170,6 +173,9 @@ STATICFILES_DIRS = [
 
 # Directory where static files will be collected during deployment
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# In dev (DEBUG) serve straight from the finders so collectstatic isn't needed after every change.
+WHITENOISE_USE_FINDERS = DEBUG
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

@@ -80,6 +80,7 @@ git pull && docker-compose pull && docker-compose up -d --no-build
 - Always `--platform linux/amd64` (the script does it): an Apple Silicon build is arm64 and fails on the droplet with `exec format error`.
 - The Nuxt image bakes `API_BASE` at build time, so it is production-specific; the script uses `PROD_API_BASE` (default `https://myprivaterecipes.me/api`), not the local `.env`.
 - Prod no longer bind-mounts the source: django2 runs the code in the image and mounts only `./django2/media` (backups). The `./django2:/app` source mount lives in the (untracked) `docker-compose.override.yml` for local dev — recreate it there if you rebuild that file.
+- django2 runs **gunicorn** (3 sync workers) in the image; static files are collected at build time and served by WhiteNoise (the gateway still proxies `/static/` to Django). `docker-compose.override.yml` sets `command: runserver` for local hot reload — keep that if you rebuild the override.
 - First push creates private packages: make them public in GitHub package settings, or `docker login ghcr.io` on the droplet with a `read:packages` PAT.
 
 ## Architecture Deep Dive
@@ -325,7 +326,7 @@ Then access frontend at the exposed dev server URL. Note: This runs within the c
 
 ## Dependencies
 
-- **Backend**: Django 6.0, DRF 3.16.1, SimpleJWT 5.5.1, django-filter, django-cors-headers, psycopg2-binary, Pillow, PyJWT, python-dotenv (Python 3.12, per `django2/Dockerfile`)
+- **Backend**: Django 6.0, DRF 3.16.1, SimpleJWT 5.5.1, gunicorn, WhiteNoise, django-filter, django-cors-headers, psycopg2-binary, Pillow, PyJWT, python-dotenv (Python 3.12, per `django2/Dockerfile`)
 - **Frontend**: Nuxt 3.17.4, Vue 3.5.25, Vuetify 3.11.2, vue-router 4, @vueuse/nuxt, @nuxt/eslint, ESLint 9
 - **Infrastructure**: PostgreSQL 15, Nginx, Docker Compose
 
@@ -340,7 +341,7 @@ django2/                    # Backend Django project
 ├── recipes/                 # Project settings, root urls, wsgi/asgi
 ├── manage.py
 ├── requirements.txt
-├── Dockerfile               # Single-stage dev-oriented build
+├── Dockerfile               # Single-stage build; CMD is gunicorn (dev override uses runserver)
 └── wait_for_db.sh           # Entrypoint: waits for Postgres, migrates, bootstraps superuser
 
 nuxt/                        # Frontend
