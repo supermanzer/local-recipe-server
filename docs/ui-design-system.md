@@ -13,6 +13,7 @@ The UI is Material Design 3 expressed through Vuetify components. Everything bel
 
 - **Seed colour: `#A0522D` (terracotta / sienna).** A warm, food-adjacent hue. The generator derives a terracotta primary, a muted clay secondary, an olive-herb tertiary (hue + 60°) and warm off-white neutrals. To re-theme, change `SEED_COLOR` in `plugins/vuetify.ts`. All role pairs were checked for WCAG AA contrast with this seed and with green, blue and yellow seeds.
 - **Default theme: `'system'`.** Light or dark follows the device. Set `DEFAULT_THEME` to `'light'` or `'dark'` to force one. Both schemes are always generated.
+- **Dark surfaces are lifted above the MD3 baseline.** Surface is tone 10 (MD3 uses 6), and the container ladder steps up to 24. Dark neutrals use a little more of the seed's hue (chroma 6 instead of 4), so they read warm brown-grey rather than near-black. This came from the owner's review ("the dark client is too dark"). The light scheme is the MD3 baseline.
 
 ## Colour roles
 
@@ -25,8 +26,9 @@ Colours are generated from the seed as MD3 tonal palettes. Tone is CIE L*, the s
 | `secondary-container` / `on-secondary-container` | 90 / 30 | Selected state: active nav item, selected step, highlighted ingredient; tonal buttons |
 | `tertiary`, `tertiary-container` | 40 / 80, 90 / 30 | Accents that should not read as "primary action" (reserved; not used yet) |
 | `error`, `error-container` | 40 / 80, 90 / 30 | Destructive actions and error messages |
-| `surface` / `on-surface` | 98 / 6 | Page background and default text |
-| `surface-container-lowest` … `-highest` | 100→90 / 4→22 | Card and section fills, low to high emphasis |
+| `surface` / `on-surface` | 98 / 10 | Page background and default text (`background` is the same value) |
+| `surface-container-lowest`, `-low`, (plain), `-high`, `-highest` | 100, 96, 94, 92, 90 / 8, 13, 15, 19, 24 | Card and section fills, low to high emphasis; `surface-container` is also the menu surface |
+| `surface-dim` / `surface-bright` | 87 / 8, 98 / 28 | Reserved |
 | `md-on-surface-variant` | 30 / 80 | Secondary text, idle icons |
 | `outline` / `outline-variant` | 50 / 60, 80 / 30 | Field outlines / dividers, outlined cards |
 | `surface-variant` / `on-surface-variant` (**Vuetify names**) | MD3 inverse surface | Tooltips, snackbars (Vuetify paints these with `surface-variant`) |
@@ -64,6 +66,12 @@ Do not use `text-h1`…`text-h6` in new code. Display roles are available but un
 | Small (8 px) | `rounded="lg"` | Cards, chips, alerts, FAB (defaults) |
 | Extra large (24 px) | `rounded="xl"` | Dialog cards (default via `VDialog > VCard`) |
 
+## Menus
+
+Every `v-menu` overlay is an opaque `surface-container` sheet with a 1 px `outline-variant` edge, 4 px corners (MD3 extra-small) and MD3 elevation level 2 (Vuetify `elevation-3`). Menu item text is label-large (14 px), the same size as the table text it opens over. That includes select, combobox and autocomplete dropdowns, the data table's rows-per-page select, and the restore menu. One rule in `design-system.css` (`.v-overlay.v-menu > .v-overlay__content`) does this, backed by the `VMenu` defaults. Never give a menu, or a list inside one, a transparent or per-component background.
+
+**Don't set a global `VList` `bgColor`.** The selection-control dropdowns inherit it. Make a list transparent only where it sits on a coloured container, either at the call site (`bg-color="transparent"`, as in `IngredientList.vue`) or as a nested default of that container (as in `VNavigationDrawer`).
+
 ## Elevation
 
 MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="flat"` (default) on a `surface-container-*` colour. Shadows belong to things that float: menus, dialogs, the FAB, and the app bar once content scrolls under it (`scroll-behavior="elevate"`). Do not set `elevation` on cards.
@@ -75,10 +83,10 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 | `VBtn` | `variant="text"`, `color="primary"`, `rounded="pill"` | The safest button is the lowest-emphasis one; promote it explicitly |
 | `VFab` | `color="primary-container"`, `rounded="lg"` | MD3 FAB |
 | `VAppBar` | `color="surface"`; nested `VBtn` colour cleared | MD3 top app bar: icons are neutral, not primary |
-| `VNavigationDrawer` | `color="surface-container-low"` | MD3 modal drawer surface |
+| `VNavigationDrawer` | `color="surface-container-low"`; nested `VList` `bg-color="transparent"` | MD3 modal drawer surface shows through its list |
 | `VCard` | `variant="flat"`, `rounded="lg"` | Tonal surfaces, no shadow |
 | `VDialog > VCard` | `rounded="xl"`, `color="surface-container-high"` | MD3 dialog |
-| `VMenu > VCard` | `color="surface-container"` | MD3 menu surface |
+| `VMenu > VCard`, `VMenu > VList` | `color` / `bg-color="surface-container"` | MD3 menu surface. Also covers the dropdowns of `VSelect`/`VCombobox`/`VAutocomplete`, which render a `VList` without a `bgColor` of their own |
 | Text inputs (`VTextField`, `VTextarea`, `VCombobox`, `VAutocomplete`, `VSelect`, `VFileInput`) | `variant="outlined"`, `color="primary"`, `hide-details="auto"` | One field style; messages only take space when shown |
 | `VTextarea` | `auto-grow` | Step text expands instead of scrolling |
 | `VSwitch` | `inset`, `color="primary"` | MD3 switch shape |

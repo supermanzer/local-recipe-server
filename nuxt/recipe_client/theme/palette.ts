@@ -109,6 +109,8 @@ export function buildThemes(seed: string): { light: ThemeDefinition, dark: Theme
     const secondary = tonalPalette(h, 16)
     const tertiary = tonalPalette((h + 60) % 360, 32)
     const neutral = tonalPalette(h, 4)
+    // Dark surfaces carry a little more of the seed hue so they read warm, not grey
+    const neutralDark = tonalPalette(h, 6)
     const neutralVariant = tonalPalette(h, 10)
     const error = tonalPalette(30, 70)
     // Status colours Vuetify alerts and icons use, kept at the same tones as the roles.
@@ -125,16 +127,18 @@ export function buildThemes(seed: string): { light: ThemeDefinition, dark: Theme
     })
 
     const scheme = (dark: boolean): ThemeDefinition => {
-        const n = neutral
+        const n = dark ? neutralDark : neutral
         const onSurface = n(dark ? 90 : 10)
+        // Dark ladder is lifted above the MD3 baseline (surface 6) to surface 10, because tone 6
+        // read as near-black in review. Containers step up from it to 24.
         const containers = {
-            'surface-container-lowest': n(dark ? 4 : 100),
-            'surface-container-low': n(dark ? 10 : 96),
-            'surface-container': n(dark ? 12 : 94),
-            'surface-container-high': n(dark ? 17 : 92),
-            'surface-container-highest': n(dark ? 22 : 90),
-            'surface-dim': n(dark ? 6 : 87),
-            'surface-bright': n(dark ? 24 : 98),
+            'surface-container-lowest': n(dark ? 8 : 100),
+            'surface-container-low': n(dark ? 13 : 96),
+            'surface-container': n(dark ? 15 : 94),
+            'surface-container-high': n(dark ? 19 : 92),
+            'surface-container-highest': n(dark ? 24 : 90),
+            'surface-dim': n(dark ? 8 : 87),
+            'surface-bright': n(dark ? 28 : 98),
         }
         // Every surface level carries on-surface text, not Vuetify's computed black/white
         const onContainers = Object.fromEntries(Object.keys(containers).map(k => [`on-${k}`, onSurface]))
@@ -142,9 +146,9 @@ export function buildThemes(seed: string): { light: ThemeDefinition, dark: Theme
         return {
             dark,
             colors: {
-                background: n(dark ? 6 : 98),
+                background: n(dark ? 10 : 98),
                 'on-background': onSurface,
-                surface: n(dark ? 6 : 98),
+                surface: n(dark ? 10 : 98),
                 'on-surface': onSurface,
                 ...containers,
                 ...onContainers,

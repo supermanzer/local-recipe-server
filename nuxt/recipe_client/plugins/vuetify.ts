@@ -31,12 +31,16 @@ export default defineNuxtPlugin((app) => {
 
             // Top app bar: on surface, icon buttons in neutral colour (not primary)
             VAppBar: { color: 'surface', VBtn: { color: undefined } },
-            VNavigationDrawer: { color: 'surface-container-low' },
+            // The drawer's list is see-through so the drawer's surface shows; nowhere else is it global
+            VNavigationDrawer: { color: 'surface-container-low', VList: { bgColor: 'transparent' } },
 
             // Cards: tonal surfaces instead of shadows. Elevation is for floating things only.
             VCard: { variant: 'flat', rounded: 'lg' },
             VDialog: { VCard: { rounded: 'xl', color: 'surface-container-high' } },
-            VMenu: { VCard: { color: 'surface-container' } },
+            // Menus (incl. the dropdowns of VSelect/VCombobox/VAutocomplete, which render a VList
+            // with no bgColor of their own) are always opaque surface-container. Edge and shadow:
+            // .v-menu rule in design-system.css.
+            VMenu: { VCard: { color: 'surface-container' }, VList: { bgColor: 'surface-container' } },
 
             // Text inputs: MD3 outlined fields everywhere; messages only take space when present
             VTextField: { variant: 'outlined', color: 'primary', hideDetails: 'auto' },
@@ -51,7 +55,6 @@ export default defineNuxtPlugin((app) => {
             VAlert: { variant: 'tonal', rounded: 'lg' },
             VSnackbar: { color: 'surface-variant', timeout: 6000 },
             VDataTable: { hover: true },
-            VList: { bgColor: 'transparent' },
         },
     })
     app.vueApp.use(vuetify)

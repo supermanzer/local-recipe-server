@@ -1,6 +1,7 @@
 <template>
-   <!-- md3-selectable: ingredients used by the selected step get the MD3 selected fill -->
-   <v-list class="md3-selectable" density="comfortable">
+   <!-- md3-selectable: ingredients used by the selected step get the MD3 selected fill.
+        Transparent so the surrounding surface-container card shows through. -->
+   <v-list class="md3-selectable" density="comfortable" bg-color="transparent">
     <RecipesIngredientListItem
       v-for="ingredient in ingredients"
       :key="ingredient.id"
