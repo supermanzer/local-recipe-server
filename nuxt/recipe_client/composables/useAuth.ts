@@ -1,8 +1,12 @@
 /**
  * Provides mechanisms for authenticating front-end users
- * 
+ *
  * @module useAuth - handles logic for retrieving, storing, and refreshing auth tokens from the server and making authenticated requests
- * 
+ *
+ * Failure handling lives here and only here (the `$api` plugin has no redirect hooks):
+ *  - a 401 triggers one (single-flight) token refresh and one replay of the original request
+ *  - a final 401, a failed refresh, or any 403 ends the session and navigates to
+ *    `/login?redirect=<current path>`
  */
 
 import type { Ref } from "vue";
@@ -17,7 +21,46 @@ interface TokenResponse {
     refresh: string
 }
 
+interface StoredTokens {
+    access: string | null
+    refresh: string | null
+}
+
 const TOKEN_KEY = 'tokens'
+const REFRESH_BEFORE_EXPIRY_MS = 60_000 // Refresh 1 minute before expiry
+
+// Shared across every useAuth() call (the app is an SPA, so module scope is per-browser-tab).
+let refreshTimeout: ReturnType<typeof setTimeout> | null = null
+let refreshInFlight: Promise<boolean> | null = null
+
+/**
+ * Returns the `exp` claim of a JWT in milliseconds, or null if it can't be decoded.
+ */
+const getJwtExpiry = (token: string | null | undefined): number | null => {
+    if (!token) return null
+    try {
+        const parts = token.split('.')
+        if (parts.length !== 3) return null
+        // JWTs are base64url encoded; atob needs standard base64
+        const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+        const decoded = JSON.parse(atob(payload))
+        return typeof decoded.exp === 'number' ? decoded.exp * 1000 : null
+    } catch {
+        return null
+    }
+}
+
+const isExpired = (token: string | null | undefined): boolean => {
+    const expiry = getJwtExpiry(token)
+    return expiry === null || expiry <= Date.now()
+}
+
+const cancelScheduledRefresh = () => {
+    if (refreshTimeout) {
+        clearTimeout(refreshTimeout)
+        refreshTimeout = null
+    }
+}
 
 /**
  * Extracts user-friendly error message from various error types
@@ -55,29 +98,141 @@ const getErrorMessage = (error: any): string => {
 
 export const useAuth = () => {
     const config = useRuntimeConfig()
-    const { $api } = useNuxtApp();
+    const $api = useNuxtApp().$api as typeof $fetch;
+    // Captured now: composables like useRouter() lose their Nuxt context after an `await`
+    const router = useRouter()
     let baseURL = config.public.baseURL
     if (!baseURL) {
         baseURL = "/api"
     }
-
 
     const accessToken: Ref<string | null> = useState('auth.accessToken', () => null)
     const refreshToken: Ref<string | null> = useState('auth.refreshToken', () => null)
     const isAuthenticated: Ref<boolean> = useState('auth.isAuthenticated', () => false)
     const error: Ref<string | null> = useState('auth.error', () => null)
 
-    const initAuth = () => {
+    /**
+     * The single place tokens are written: in-memory state and localStorage together.
+     */
+    const persistTokens = (tokens: StoredTokens) => {
+        accessToken.value = tokens.access
+        refreshToken.value = tokens.refresh
+        isAuthenticated.value = Boolean(tokens.access && tokens.refresh)
         if (import.meta.client) {
-            const stored = localStorage.getItem(TOKEN_KEY)
+            localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens))
+        }
+    }
 
-            if (stored) {
-                console.log("GOT STORED TOKENS: ", stored);
-                const tokens = JSON.parse(stored)
-                accessToken.value = tokens.access
-                refreshToken.value = tokens.refresh
-                isAuthenticated.value = true
-            }
+    /**
+     * Drops the session (state, storage, scheduled refresh) without navigating.
+     */
+    const clearSession = () => {
+        cancelScheduledRefresh()
+        accessToken.value = null
+        refreshToken.value = null
+        isAuthenticated.value = false
+
+        if (import.meta.client) {
+            localStorage.removeItem(TOKEN_KEY)
+        }
+    }
+
+    const logout = () => {
+        clearSession()
+    }
+
+    /**
+     * Clears the session and sends the user to the login page, remembering where they were.
+     */
+    const endSession = async () => {
+        clearSession()
+        const current = router.currentRoute.value
+        if (current.path === '/login') return
+        await navigateTo({ path: '/login', query: { redirect: current.fullPath } })
+    }
+
+    const getTokenExpirationTime = (): number | null => getJwtExpiry(accessToken.value)
+
+    const scheduleTokenRefresh = () => {
+        cancelScheduledRefresh()
+
+        const expirationTime = getTokenExpirationTime()
+        if (!expirationTime) return
+
+        // Refresh a minute before expiry (immediately if we're already inside that window)
+        const delay = Math.max(expirationTime - Date.now() - REFRESH_BEFORE_EXPIRY_MS, 0)
+        refreshTimeout = setTimeout(() => {
+            refreshTimeout = null
+            refreshAccessToken()
+        }, delay)
+    }
+
+    const requestNewAccessToken = async (): Promise<boolean> => {
+        if (!refreshToken.value || isExpired(refreshToken.value)) {
+            clearSession()
+            return false
+        }
+
+        try {
+            // This endpoint _only_ returns the access token
+            const { access } = await $api<Pick<TokenResponse, 'access'>>('/token/refresh/', {
+                baseURL,
+                method: 'POST',
+                body: { refresh: refreshToken.value },
+            })
+            persistTokens({ access, refresh: refreshToken.value })
+            scheduleTokenRefresh()
+            return true
+        } catch {
+            clearSession()
+            return false
+        }
+    }
+
+    /**
+     * Exchanges the refresh token for a new access token.
+     * Single-flight: concurrent callers share one in-flight request.
+     */
+    const refreshAccessToken = (): Promise<boolean> => {
+        if (!refreshInFlight) {
+            refreshInFlight = requestNewAccessToken().finally(() => {
+                refreshInFlight = null
+            })
+        }
+        return refreshInFlight
+    }
+
+    /**
+     * Validates the stored session on app start: drops it if the refresh token is expired,
+     * refreshes if only the access token is, and schedules the next proactive refresh.
+     */
+    const initAuth = async () => {
+        if (!import.meta.client) return
+
+        const stored = localStorage.getItem(TOKEN_KEY)
+        if (!stored) return
+
+        let tokens: StoredTokens
+        try {
+            tokens = JSON.parse(stored)
+        } catch {
+            clearSession()
+            return
+        }
+
+        if (!tokens?.refresh || isExpired(tokens.refresh)) {
+            clearSession()
+            return
+        }
+
+        accessToken.value = tokens.access ?? null
+        refreshToken.value = tokens.refresh
+        isAuthenticated.value = true
+
+        if (isExpired(tokens.access)) {
+            await refreshAccessToken()
+        } else {
+            scheduleTokenRefresh()
         }
     }
 
@@ -88,124 +243,12 @@ export const useAuth = () => {
                 method: "POST",
                 body: credentials
             })
-            console.log("LOGIN SUCCESSFUL! RETURNED: ", data);
 
-            accessToken.value = data.access
-            refreshToken.value = data.refresh
-            isAuthenticated.value = true
-            if (import.meta.client) {
-                console.log("LOCAL STORAGE SET:  ", data);
-                localStorage.setItem(TOKEN_KEY, JSON.stringify(data))
-            }
-            // Schedule proactive token refresh
+            persistTokens({ access: data.access, refresh: data.refresh })
             scheduleTokenRefresh()
             return { success: true }
         } catch (error) {
-            console.log("LOGIN ERROR:  ", error);
-
             return { success: false, error }
-        }
-    }
-
-    const logout = () => {
-        accessToken.value = null
-        refreshToken.value = null
-        isAuthenticated.value = false
-
-        if (import.meta.client) {
-            localStorage.removeItem(TOKEN_KEY)
-        }
-    }
-
-    const refreshAccessToken = async () => {
-        console.log("ATTEMPTING TO REFRESH ACCESS TOKEN");
-
-        if (!refreshToken.value) {
-            console.log("NO REFRESH TOKEN FOUND! USER MUST LOGIN AGAGIN");
-            return false
-        }
-
-        try {
-            console.log("MAKING REQUEST FOR FRESH ACCESS TOKEN");
-            // This endpoint _only_ returns the access token
-            const { access } = await $api<TokenResponse>('/token/refresh/', {
-                baseURL,
-                method: 'POST',
-                body: { refresh: refreshToken.value },
-            })
-            console.log("ACCESS TOKEN RETURNED FROM TOKEN REFRESH ENDPOINT:  ", access);
-
-            accessToken.value = access
-            const data = {
-                access,
-                refrehs: refreshToken.value
-            }
-
-            if (import.meta.client) {
-                console.log("SETTING LOCAL STORAGE WITH TOKENS:  ", data);
-
-                localStorage.setItem(TOKEN_KEY, JSON.stringify(data))
-            }
-            // Schedule the next proactive refresh
-            scheduleTokenRefresh()
-            return true
-        } catch (error) {
-            console.log("REFRESH ERROR:  ", error);
-            logout()
-            return false
-        }
-    }
-
-    const getTokenExpirationTime = (): number | null => {
-        if (!accessToken.value) return null
-
-        try {
-            // JWT tokens have exp claim as the 3rd part separated by dots
-            const parts = accessToken.value.split('.')
-            if (parts.length !== 3) return null
-
-            const decoded = JSON.parse(atob(parts[1]))
-            // exp is in seconds, convert to milliseconds
-            return decoded.exp ? decoded.exp * 1000 : null
-        } catch (error) {
-            console.log("Error decoding token expiration:", error)
-            return null
-        }
-    }
-
-    let refreshTimeout: ReturnType<typeof setTimeout> | null = null
-
-    const scheduleTokenRefresh = () => {
-        // Clear any existing scheduled refresh
-        if (refreshTimeout) {
-            clearTimeout(refreshTimeout)
-        }
-
-        const expirationTime = getTokenExpirationTime()
-        if (!expirationTime) {
-            console.log("Could not determine token expiration time")
-            return
-        }
-
-        const now = Date.now()
-        const timeUntilExpiry = expirationTime - now
-        const refreshBefore = 60000 // Refresh 1 minute before expiry
-
-        if (timeUntilExpiry <= 0) {
-            // Token already expired, refresh immediately
-            console.log("Token already expired, refreshing immediately")
-            refreshAccessToken()
-            return
-        }
-
-        if (timeUntilExpiry > refreshBefore) {
-            // Schedule refresh before expiration
-            const delay = timeUntilExpiry - refreshBefore
-            console.log(`Token will be refreshed in ${Math.round(delay / 1000)} seconds (before expiry)`)
-            refreshTimeout = setTimeout(() => {
-                console.log("Proactively refreshing token before expiration")
-                refreshAccessToken()
-            }, delay)
         }
     }
 
@@ -213,9 +256,13 @@ export const useAuth = () => {
         return { Authorization: `Bearer ${accessToken.value}` }
     }
 
+    const statusOf = (err: unknown): number | undefined => {
+        const e = err as { status?: number, response?: { status?: number } } | null
+        return e?.status ?? e?.response?.status
+    }
+
     const makeAuthRequest = async <T>(url: string, method: "GET" | "POST" | "PUT" | "DELETE", body: object = {}): Promise<T> => {
-        console.log("MAKING AUTH REQUEST");
-        const requestFunc = async (url: string, method: "GET" | "POST" | "PUT" | "DELETE") => {
+        const requestFunc = () => {
             const options: Record<string, unknown> = {
                 baseURL,
                 method,
@@ -224,40 +271,42 @@ export const useAuth = () => {
             if ((method === "POST" || method === "PUT") && body) {
                 options.body = body
             }
-            return await $fetch<T>(url, options)
+            return $fetch<T>(url, options)
         }
 
+        const tokenUsed = accessToken.value
+
         try {
-            const response = await requestFunc(url, method)
-            console.log("AUTH REQUEST RESPONSE: ", response);
-            return response
-        } catch (error: any) {
-            console.log("AUTH REQUEST ERROR:  ", error);
+            return await requestFunc()
+        } catch (err) {
+            const status = statusOf(err)
 
-            // Check if error is specifically a 401 Unauthorized
-            // $fetch throws with status property in error response
-            const isUnauthorized = error?.status === 401 || error?.response?.status === 401
-
-            if (!isUnauthorized) {
-                // Re-throw non-401 errors (400, 403, 404, 500, network errors, etc.)
-                console.log("Non-401 error, re-throwing:", error?.status);
-                throw error
+            if (status === 403) {
+                await endSession()
+                throw err
             }
 
-            console.log("ATTEMPTING TOKEN REFRESH");
-            const refreshSucceeded = await refreshAccessToken()
+            // Re-throw everything that isn't an auth failure (400, 404, 500, network errors, etc.)
+            if (status !== 401) throw err
 
-            // If refresh failed, log out and re-throw the original error
-            if (!refreshSucceeded) {
-                console.log("Token refresh failed, user needs to login again");
-                navigateTo('/login')
-                throw error
+            // If another request already refreshed the token since this one was sent, just replay;
+            // otherwise refresh (shared with any concurrent 401s).
+            const alreadyRefreshed = accessToken.value !== null && accessToken.value !== tokenUsed
+            if (!alreadyRefreshed && !(await refreshAccessToken())) {
+                await endSession()
+                throw err
             }
 
-            // Token was successfully refreshed, retry the original request
-            console.log("Token refreshed successfully, retrying request");
-            const response = await requestFunc(url, method);
-            return response
+            // Replay the original request exactly once
+            try {
+                return await requestFunc()
+            } catch (retryErr) {
+                const retryStatus = statusOf(retryErr)
+                if (retryStatus === 401 || retryStatus === 403) {
+                    await endSession()
+                }
+                throw retryErr
+            }
         }
     }
 
@@ -265,6 +314,7 @@ export const useAuth = () => {
         accessToken,
         refreshToken,
         isAuthenticated,
+        error,
         initAuth,
         login,
         logout,

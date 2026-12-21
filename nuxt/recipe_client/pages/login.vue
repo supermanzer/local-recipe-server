@@ -37,18 +37,26 @@
     const password = ref('')
     const error = ref('')
     const loading = ref(false)
-    const _router = useRouter()
+    const route = useRoute()
     const { login, getErrorMessage } = useAuth()
-    const handeLogin = async () => {
-        console.log("You are trying to log in!");
 
-        loading.value = true 
+    // Only follow same-site paths ("/x"), never "//host" or other schemes, and never back to /login
+    const redirectTarget = (): string => {
+        const target = route.query.redirect
+        if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/login')) {
+            return target
+        }
+        return '/'
+    }
+
+    const handeLogin = async () => {
+        loading.value = true
         error.value = ''
 
         const result = await login({username: username.value, password: password.value})
-        
+
         if (result.success) {
-            await navigateTo('/')
+            await navigateTo(redirectTarget())
         } else {
             error.value = getErrorMessage(result.error)
             loading.value = false
