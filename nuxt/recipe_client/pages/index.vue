@@ -1,11 +1,15 @@
 <template>
     <div>
         <h1 class="text-headline-large mb-6">Recipes</h1>
-        <recipes-search-bar class="mb-4" @ingedient-selected="filterRecipes" />
+        <recipes-search-bar
+            class="mb-4"
+            :selected-ids="ingredientSelection.ids"
+            @ingedient-selected="filterRecipes"
+        />
         <recipes-list-view
             v-if="recipes"
             :recipes="recipes"
-            :selected-ingredient-names="selectedIngredientNames"
+            :selected-ingredient-names="ingredientSelection.names"
             :loading="filtering"
         />
 
@@ -27,11 +31,7 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify';
 import type { Recipe } from '~/types/recipe.types';
-
-interface FilterData {
-    ids: number[];
-    names: string[];
-}
+import type { IngredientSelection } from '~/composables/useIngredientSelection';
 
 definePageMeta({
     name: "RecipesHome",
@@ -43,7 +43,8 @@ const {getRecipes, searchRecipes} = recipeUtils();
 const { smAndUp } = useDisplay();
 
 const recipes = ref<Recipe[]>([]);
-const selectedIngredientNames = ref<string[]>([])
+// Shared with the recipe detail page ("Copy missing ingredients"); survives client-side navigation
+const ingredientSelection = useIngredientSelection()
 const filtering = ref(false)
 
 const {data, error} = await useAsyncData('recipes',() => getRecipes());
@@ -54,10 +55,10 @@ if (data.value) {
     console.log("GOT ERROR: ", error)
 }
 
-const filterRecipes = async (data: FilterData) => {
+const filterRecipes = async (data: IngredientSelection) => {
     console.log("Filtering recipes!");
     const ids = data.ids
-    selectedIngredientNames.value = data.names
+    ingredientSelection.value = { ids: [...data.ids], names: [...data.names] }
     filtering.value = true;
     try {
         const filtered = await searchRecipes(ids);
@@ -66,6 +67,10 @@ const filterRecipes = async (data: FilterData) => {
     } finally {
         filtering.value = false;
     }
-    
+}
+
+// Back from a recipe with a selection still set: show the list filtered by it again
+if (ingredientSelection.value.ids.length) {
+    filterRecipes(ingredientSelection.value)
 }
 </script>

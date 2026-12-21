@@ -64,10 +64,9 @@ const headers = [
     {title: '', key: 'actions', align: 'end', sortable: false}
 ]
 
-// Ingredients not already chosen in the search bar
+// Ingredients not already chosen in the search bar (same rule as "Copy missing ingredients")
 const remainingIngredients = (item) =>
-    (item.ingredients ?? [])
-        .filter((o) => !selectedIngredientNames.includes(o.name))
+    missingIngredients(item.ingredients ?? [], selectedIngredientNames)
         .map(o => o.name)
         .join(', ')
 

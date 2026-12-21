@@ -152,17 +152,19 @@ StepIngredient (links steps to recipe ingredients)
 
 **Nuxt 3 Structure** (all under `nuxt/recipe_client/`):
 - `pages/` - Route-based components
-  - `index.vue` - Recipe list with search and ingredient filtering
+  - `index.vue` - Recipe list with search and ingredient filtering; the search-bar selection lives in `useIngredientSelection()`
   - `recipes/[id].vue` - Recipe detail view: plain title/edit header, ingredients card + steps in two columns from `md`; below `md` the steps column is full width and an `IngredientsSideSheet` (toggled by `ingredientsDrawerOpen`) appears once the ingredients card leaves the viewport
   - `recipes/new.vue` - Create-recipe route; thin wrapper rendering `<RecipesForm />`, with `definePageMeta({ middleware: 'auth' })`
   - `recipes/[id]-edit.vue` - Edit-recipe route; also just wraps `<RecipesForm />` with the `auth` middleware (Nuxt resolves the `[id]` param, `Form.vue` handles create vs. edit internally)
   - `login.vue` - Authentication page; after sign-in it follows the `?redirect=` query (same-site `/…` paths only, never `//host` or `/login`), else `/`
-- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue` (data table using Vuetify cell slots; no custom row component), `StepList.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`, `IngredientsSideSheet.vue` (MD3 side sheet with a tab handle; the detail page uses it below `md` to bring the ingredient list back once the inline card scrolls away)
+- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue` (data table using Vuetify cell slots; no custom row component), `StepList.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`, `IngredientsSideSheet.vue` (MD3 side sheet with a tab handle; the detail page uses it below `md` to bring the ingredient list back once the inline card scrolls away), `CopyIngredientsMenu.vue` ("Copy all / missing ingredients" menu button: VueUse `useClipboard`, success snackbar, a dialog with the text to copy by hand when the clipboard fails)
 - `components/navigation/NavBar.vue`
 - `composables/`
   - `recipeUtils.ts` - Recipe/ingredient API client (list, get, search, create, update, backup/restore/download, plus `convertRecipeToFormData()` which flattens an API `Recipe` back into the `RecipeCreatePayload` shape the form edits)
   - `useAuth.ts` - Token state (`useState`-backed), login/logout, localStorage persistence (`tokens` key, written only by `persistTokens()`), session validation in `initAuth()`, single-flight `refreshAccessToken()`, and `makeAuthRequest()` — the wrapper nearly every API call goes through
   - `useRecipeDraft.ts` - Saves/loads/clears an in-progress recipe form in localStorage, keyed per recipe (`recipeDraft:new` or `recipeDraft:<id>`)
+  - `useIngredientSelection.ts` - `useState` holding the home page search-bar selection (`{ ids, names }`), set by `index.vue`'s `ingedient-selected` handler (sic; the event keeps that spelling). It survives client-side navigation (the detail page's "Copy missing ingredients"; the home page restores the filter on return), not a reload
+  - `ingredientText.ts` - `formatAmount()` ("2.00" -> "2"), `formatIngredientLine()` (`amount unit name`, used by the ingredient list and the copied text) and `missingIngredients()` (exact-name match, used by `ListView.vue` and the copy menu)
 - `middleware/auth.ts` - Route middleware redirecting unauthenticated users to `/login?redirect=<path>`; applied via `definePageMeta` on `index`, `recipes/[id]`, `recipes/new` and `recipes/[id]-edit`
 - `plugins/vuetify.ts` - The design system's entry point: `SEED_COLOR` (one line re-themes the app), `DEFAULT_THEME` (`'system'`), and the component `defaults` (outlined fields, pill text buttons, flat cards...). Imports `assets/css/design-system.css` after `vuetify/styles`
 - `plugins/auth.ts` - Awaits `initAuth()` on app init so middleware sees the validated session

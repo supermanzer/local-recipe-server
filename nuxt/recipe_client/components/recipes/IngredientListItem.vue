@@ -16,7 +16,8 @@ const { ingredient, highlightedIds } = defineProps({
     highlightedIds: { type: Array, required: false, default: () => [] }
 })
 
-const itemTitle = computed(() => `${ingredient.amount} ${ingredient.unit} ${ingredient.name}`)
+// Same text as "Copy ingredients" puts on the clipboard (no trailing zeros: "2.00" -> "2")
+const itemTitle = computed(() => formatIngredientLine(ingredient))
 
 const isHighlighted = computed(() => highlightedIds.includes(ingredient.id))
 </script>

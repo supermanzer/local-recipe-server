@@ -108,6 +108,7 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 | Add a row inside a form section (Add ingredient, Add step) | `v-btn variant="tonal" prepend-icon="mdi-plus"` with a text label |
 | Icon-only action (edit, remove row, app-bar actions) | `v-btn icon="…" variant="text"` **with `aria-label`** and a `v-tooltip` |
 | Destructive icon action | add `color="error"` |
+| A small set of related variants of one action (Copy all / Copy missing) | Menu button: `v-menu` whose activator is a `v-btn variant="tonal"` with a leading icon and `append-icon="mdi-menu-down"`; items are `v-list-item` with `prepend-icon`. In tight spaces (a side sheet header) the activator is an icon button with `aria-label` and a tooltip (`RecipesCopyIngredientsMenu compact`) |
 
 ### Navigation
 
@@ -124,7 +125,11 @@ Used on the recipe detail page below `md` (960 px) for the ingredients, once the
 - **The tab is not a `v-btn`.** It is a native `<button>` styled as a tab: `secondary-container` fill, 16 px radius on the outer corners only, an icon (`mdi-format-list-bulleted`) and the vertical label. It still has the MD3 state layer, ripple and a focus ring.
 - **Accessibility:** the tab's visible label is its name; it carries `aria-expanded` and `aria-controls` (the panel id). Enter/Space toggle (native button). Escape anywhere in the sheet collapses it and returns focus to the tab. The collapsed panel is `inert`, so off-screen content can't take focus.
 - **Visibility:** the page shows the sheet only when it is useful (here: `!mdAndUp` and the inline card not intersecting, via VueUse `useIntersectionObserver` with the app bar height as a negative top `rootMargin`). When it goes away, it is collapsed, so it never reappears already open. Content beside the tab reserves its width (`pe-10` on the steps column below `md`).
-- Reuse the same content component inside it (here `RecipesIngredientList`), so state such as step highlighting shows in both places.
+- Reuse the same content component inside it (here `RecipesIngredientList`), so state such as step highlighting shows in both places. Its `actions` slot holds header actions (here the compact copy menu).
+
+### Copying ingredients (#8)
+
+`RecipesCopyIngredientsMenu` sits at the end of the ingredients card header (`v-card-item` `#append`) and, compact, in the side sheet header. "Copy all ingredients" is always there; "Copy missing ingredients (N)" appears only when the user picked ingredients in the home page search bar (shared via `useIngredientSelection()`), and is disabled at N = 0. "Missing" means not picked, matched by exact name, the same rule `ListView.vue` uses for "Remaining ingredients" (`missingIngredients()`). The copied text is one `amount unit name` line per ingredient, from the same `formatIngredientLine()` the list displays, so amounts lose trailing zeros ("2.00" shows and copies as "2").
 
 ### Surfaces and content
 
@@ -137,7 +142,8 @@ Used on the recipe detail page below `md` (960 px) for the ingredients, once the
 
 | Situation | Component |
 |---|---|
-| Brief success ("Backup created") | `v-snackbar`, optional action button inside |
+| Brief success ("Backup created", "Copied 8 ingredients") | `v-snackbar` (default inverse surface, 6 s), optional action button inside. Say what happened and how much |
+| Copy to clipboard failed or isn't available (not HTTPS) | A dialog that says why and shows the text in a read-only `v-textarea`, so the user can still copy it by hand (`RecipesCopyIngredientsMenu`) |
 | Error that blocks the task | `v-alert type="error"` inline (forms) or a dialog (actions with no form) |
 | Informational banner in a form ("Restored your unsaved changes") | `v-alert type="info"` |
 | Loading a list | `v-data-table :loading` |

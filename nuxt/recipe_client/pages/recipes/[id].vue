@@ -14,7 +14,15 @@
             <v-row>
                 <v-col cols="12" md="4">
                     <v-card ref="inlineIngredients" color="surface-container-low">
-                        <v-card-title class="text-title-large">Ingredients</v-card-title>
+                        <v-card-item>
+                            <v-card-title class="text-title-large">Ingredients</v-card-title>
+                            <template #append>
+                                <RecipesCopyIngredientsMenu
+                                    :ingredients="recipe.ingredients"
+                                    :selected-names="ingredientSelection.names"
+                                />
+                            </template>
+                        </v-card-item>
                         <RecipesIngredientList
                             :ingredients="recipe.ingredients"
                             :highlighted-ids="highlightedIngredientIds"
@@ -39,6 +47,13 @@
                 v-model="ingredientsDrawerOpen"
                 title="Ingredients"
             >
+                <template #actions>
+                    <RecipesCopyIngredientsMenu
+                        :ingredients="recipe.ingredients"
+                        :selected-names="ingredientSelection.names"
+                        compact
+                    />
+                </template>
                 <RecipesIngredientList
                     :ingredients="recipe.ingredients"
                     :highlighted-ids="highlightedIngredientIds"
@@ -76,6 +91,9 @@ const onStepSelected = (step) => {
         highlightedIngredientIds.value = []
     }
 }
+
+// Ingredients picked on the home page ("what I have"), for "Copy missing ingredients" (#8)
+const ingredientSelection = useIngredientSelection()
 
 // ----- Mobile ingredients side sheet (#12) -----
 const { mdAndUp } = useDisplay()
