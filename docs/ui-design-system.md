@@ -115,6 +115,17 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 - **Desktop (`useDisplay().mobile` false, ≥ 1280 px):** the three trailing actions (backup, restore, sign out) are labelled icon buttons. MD3 allows up to three.
 - **Mobile and tablet (< 1280 px):** a navigation icon opens a `v-navigation-drawer temporary` whose content is a `v-list nav class="md3-selectable"`. Destinations are `v-list-item :to`, and actions are `v-list-item` with `prepend-icon`. Never put a `v-btn` inside a `v-list-item`.
 
+### Side sheet with a tab (companion content on narrow screens)
+
+Used on the recipe detail page below `md` (960 px) for the ingredients, once the inline ingredients card has scrolled out of view (#12). Component: `RecipesIngredientsSideSheet` (`components/recipes/IngredientsSideSheet.vue`); styles: `.md3-side-sheet` in `design-system.css`.
+
+- **What it is:** an MD3 *standard* side sheet on the right, below the app bar, with a tab handle on its left edge. The tab is part of the sheet and slides with it; collapsed, only the tab is on screen. One boolean (`v-model`, on the detail page `ingredientsDrawerOpen`) expands or collapses it.
+- **No scrim, on purpose.** The sheet is a reference beside the steps, not a task. With a scrim, tapping a step would only close the sheet; without one, tapping a step number still selects it and highlights its ingredients in the open sheet. Width is `min(280px, 100vw - 128px)`, so at least 128 px of steps (including the step numbers) stay uncovered.
+- **The tab is not a `v-btn`.** It is a native `<button>` styled as a tab: `secondary-container` fill, 16 px radius on the outer corners only, an icon (`mdi-format-list-bulleted`) and the vertical label. It still has the MD3 state layer, ripple and a focus ring.
+- **Accessibility:** the tab's visible label is its name; it carries `aria-expanded` and `aria-controls` (the panel id). Enter/Space toggle (native button). Escape anywhere in the sheet collapses it and returns focus to the tab. The collapsed panel is `inert`, so off-screen content can't take focus.
+- **Visibility:** the page shows the sheet only when it is useful (here: `!mdAndUp` and the inline card not intersecting, via VueUse `useIntersectionObserver` with the app bar height as a negative top `rootMargin`). When it goes away, it is collapsed, so it never reappears already open. Content beside the tab reserves its width (`pe-10` on the steps column below `md`).
+- Reuse the same content component inside it (here `RecipesIngredientList`), so state such as step highlighting shows in both places.
+
 ### Surfaces and content
 
 - **Section of a form** (ingredients, steps): `v-card color="surface-container-low"` with a `v-card-title class="text-title-large"`.

@@ -153,11 +153,11 @@ StepIngredient (links steps to recipe ingredients)
 **Nuxt 3 Structure** (all under `nuxt/recipe_client/`):
 - `pages/` - Route-based components
   - `index.vue` - Recipe list with search and ingredient filtering
-  - `recipes/[id].vue` - Recipe detail view
+  - `recipes/[id].vue` - Recipe detail view: plain title/edit header, ingredients card + steps in two columns from `md`; below `md` the steps column is full width and an `IngredientsSideSheet` (toggled by `ingredientsDrawerOpen`) appears once the ingredients card leaves the viewport
   - `recipes/new.vue` - Create-recipe route; thin wrapper rendering `<RecipesForm />`, with `definePageMeta({ middleware: 'auth' })`
   - `recipes/[id]-edit.vue` - Edit-recipe route; also just wraps `<RecipesForm />` with the `auth` middleware (Nuxt resolves the `[id]` param, `Form.vue` handles create vs. edit internally)
   - `login.vue` - Authentication page; after sign-in it follows the `?redirect=` query (same-site `/…` paths only, never `//host` or `/login`), else `/`
-- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue` (data table using Vuetify cell slots; no custom row component), `StepList.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`
+- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue` (data table using Vuetify cell slots; no custom row component), `StepList.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`, `IngredientsSideSheet.vue` (MD3 side sheet with a tab handle; the detail page uses it below `md` to bring the ingredient list back once the inline card scrolls away)
 - `components/navigation/NavBar.vue`
 - `composables/`
   - `recipeUtils.ts` - Recipe/ingredient API client (list, get, search, create, update, backup/restore/download, plus `convertRecipeToFormData()` which flattens an API `Recipe` back into the `RecipeCreatePayload` shape the form edits)
@@ -180,7 +180,7 @@ StepIngredient (links steps to recipe ingredients)
 **Design system (Material Design 3 on Vuetify):** rules and the "which component for what" table are in `docs/ui-design-system.md`; the review behind them is `docs/ui-review.md`.
 - `theme/palette.ts` generates light and dark MD3 colour roles (primary/secondary/tertiary + containers, surface-container ladder, outline, inverse) from the seed. Use roles by name (`color="primary"`, `bg-surface-container-low`); never palette names (`green-darken-3`), hex or `rgba()` in components.
 - Vuetify's `surface-variant` means MD3 *inverse surface* (tooltips, snackbars); MD3's real surface-variant pair is `md-surface-variant`/`md-on-surface-variant` (use `text-md-on-surface-variant` for secondary text).
-- `assets/css/design-system.css` adds the MD3 type scale (`text-headline-large`, `text-title-large`, `text-body-medium`, ...; don't use `text-h1`...`h6`), sentence-case buttons, and `.md3-selectable` (put on a `v-list`; active items get the secondary-container fill).
+- `assets/css/design-system.css` adds the MD3 type scale (`text-headline-large`, `text-title-large`, `text-body-medium`, ...; don't use `text-h1`...`h6`), sentence-case buttons, `.md3-selectable` (put on a `v-list`; active items get the secondary-container fill) and `.md3-side-sheet` (the side sheet with a tab handle).
 - No `sass` dependency: tokens Vuetify can't set from JS live in that plain CSS file.
 
 **API Integration:**

@@ -73,3 +73,88 @@
     font-weight: 500;
     letter-spacing: 0.00625rem;
 }
+
+/* ---------- Side sheet with a tab handle (RecipesIngredientsSideSheet) ----------
+ * MD3 standard side sheet on the right edge, below the app bar, with no scrim. The tab is
+ * attached to the sheet's left edge and slides with it; collapsed, only the tab is on screen.
+ * Width leaves at least 128px of the page uncovered by sheet + tab, so step numbers stay tappable.
+ * z-index 1000 sits under the app bar (1004) and the mobile nav drawer and its scrim (1001+). */
+.md3-side-sheet {
+    position: fixed;
+    top: var(--v-layout-top, 0px);
+    bottom: 0;
+    right: 0;
+    width: min(280px, calc(100vw - 128px));
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1); /* MD3 emphasized-ish standard easing */
+    pointer-events: none; /* only the tab and the panel take clicks */
+}
+.md3-side-sheet--open {
+    transform: translateX(0);
+}
+.md3-side-sheet__panel {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    border-top-left-radius: 16px; /* MD3 large shape on the corners facing the content */
+    border-bottom-left-radius: 16px;
+    box-shadow: 0px 2px 1px -1px var(--v-shadow-key-umbra-opacity, rgba(0, 0, 0, 0.2)),
+                0px 1px 1px 0px var(--v-shadow-key-penumbra-opacity, rgba(0, 0, 0, 0.14)),
+                0px 1px 3px 0px var(--v-shadow-key-ambient-opacity, rgba(0, 0, 0, 0.12));
+}
+.md3-side-sheet:not(.md3-side-sheet--open) .md3-side-sheet__panel {
+    box-shadow: none; /* collapsed: no shadow bleeding in from off-screen */
+}
+.md3-side-sheet__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 8px 16px;
+}
+.md3-side-sheet__tab {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 40px;
+    padding: 16px 0;
+    border: 0;
+    border-radius: 16px 0 0 16px; /* rounded on the outer corners only; flush with the sheet */
+    overflow: hidden;
+    cursor: pointer;
+    color: rgb(var(--v-theme-on-secondary-container));
+    box-shadow: 0px 2px 1px -1px var(--v-shadow-key-umbra-opacity, rgba(0, 0, 0, 0.2)),
+                0px 1px 1px 0px var(--v-shadow-key-penumbra-opacity, rgba(0, 0, 0, 0.14)),
+                0px 1px 3px 0px var(--v-shadow-key-ambient-opacity, rgba(0, 0, 0, 0.12));
+}
+.md3-side-sheet__tab-label {
+    writing-mode: vertical-rl; /* reads top to bottom, like a folder tab on the right edge */
+    white-space: nowrap;
+}
+/* MD3 state layer: on-colour at 8% hover, 10% focus/pressed */
+.md3-side-sheet__tab::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+}
+.md3-side-sheet__tab:hover::before { opacity: 0.08; }
+.md3-side-sheet__tab:focus-visible::before,
+.md3-side-sheet__tab:active::before { opacity: 0.1; }
+.md3-side-sheet__tab:focus-visible {
+    outline: 3px solid rgb(var(--v-theme-secondary));
+    outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .md3-side-sheet { transition: none; }
+}
