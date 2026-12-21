@@ -1,12 +1,10 @@
 <template>
     <v-tooltip text="Edit recipe">
         <template #activator="{props}">
-            <!-- Filled tonal icon button: stays legible on the hero image -->
+            <!-- Standard icon button (design system: icon-only action) -->
             <v-btn
               v-bind="props"
               icon="mdi-pencil-outline"
-              variant="flat"
-              color="primary-container"
               aria-label="Edit recipe"
               :to="editUrl"
             />

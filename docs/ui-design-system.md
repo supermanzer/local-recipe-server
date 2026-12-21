@@ -42,8 +42,8 @@ Vuetify 3.11 ships only the MD2 classes (`text-h1` …). `design-system.css` add
 
 | Role | Class | Use for |
 |---|---|---|
-| Headline large, 32/40 | `text-headline-large` | Page title (one per page) |
-| Headline small, 24/32 | `text-headline-small` | Recipe name on the hero, dialog titles |
+| Headline large, 32/40 | `text-headline-large` | Page title, one per page (including the recipe name on the detail page) |
+| Headline small, 24/32 | `text-headline-small` | Dialog titles |
 | Title large, 22/28 | `text-title-large` | Card / section titles ("Ingredients", "Steps") |
 | Title medium, 16/24 medium | `text-title-medium` | List item titles, subheaders |
 | Body large / medium, 16 / 14 | `text-body-large`, `text-body-medium` | Running text, step instructions |
@@ -118,7 +118,7 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 ### Surfaces and content
 
 - **Section of a form** (ingredients, steps): `v-card color="surface-container-low"` with a `v-card-title class="text-title-large"`.
-- **Recipe detail:** a `v-img` hero with a scrim gradient (text on images is the one place `text-white` is allowed), then content on `surface`.
+- **Recipe detail:** a plain header row (the recipe name as the page `h1`, the edit icon button at the end), then content on `surface`. No hero image: recipes have no image field, and the stock photo cost a third of a phone screen (#13).
 - **Lists the user selects from** (steps, ingredients, nav): `v-list class="md3-selectable"`. The active item gets the `secondary-container` fill. Don't write custom highlight CSS.
 - **Step numbers:** `v-avatar color="secondary-container" size="32"` with the number as text. MDI only has numeric glyphs for 0–9.
 
@@ -144,4 +144,3 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 - Every icon-only button has `aria-label`. A tooltip is a description, not a name.
 - Anything clickable is a button, link or list item, never a bare `v-icon` with `@click`.
 - Colour is never the only signal: a selected ingredient also shows a check icon and bold text.
-- Text on images sits on the hero's scrim gradient.
