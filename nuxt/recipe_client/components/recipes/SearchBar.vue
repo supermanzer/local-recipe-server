@@ -19,10 +19,17 @@
 const {getIngredients} = recipeUtils();
 const emits = defineEmits(['ingedientSelected'])
 
+const { selectedIds } = defineProps({
+    /** Ingredient ids to show as already selected (restores the selection on return to the page) */
+    selectedIds: { type: Array, required: false, default: () => [] }
+})
+
 const state = reactive({
     ingrediengs: []
 })
 const {data: ingredients, error} = await useAsyncData('ingredients',() => getIngredients());
+
+state.ingrediengs = (ingredients.value ?? []).filter((o) => selectedIds.includes(o.id))
 
 if (error) {
     console.error(error)

@@ -42,8 +42,8 @@ Vuetify 3.11 ships only the MD2 classes (`text-h1` …). `design-system.css` add
 
 | Role | Class | Use for |
 |---|---|---|
-| Headline large, 32/40 | `text-headline-large` | Page title (one per page) |
-| Headline small, 24/32 | `text-headline-small` | Recipe name on the hero, dialog titles |
+| Headline large, 32/40 | `text-headline-large` | Page title, one per page (including the recipe name on the detail page) |
+| Headline small, 24/32 | `text-headline-small` | Dialog titles |
 | Title large, 22/28 | `text-title-large` | Card / section titles ("Ingredients", "Steps") |
 | Title medium, 16/24 medium | `text-title-medium` | List item titles, subheaders |
 | Body large / medium, 16 / 14 | `text-body-large`, `text-body-medium` | Running text, step instructions |
@@ -108,6 +108,7 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 | Add a row inside a form section (Add ingredient, Add step) | `v-btn variant="tonal" prepend-icon="mdi-plus"` with a text label |
 | Icon-only action (edit, remove row, app-bar actions) | `v-btn icon="…" variant="text"` **with `aria-label`** and a `v-tooltip` |
 | Destructive icon action | add `color="error"` |
+| A small set of related variants of one action (Copy all / Copy missing) | Menu button: `v-menu` whose activator is a `v-btn variant="tonal"` with a leading icon and `append-icon="mdi-menu-down"`; items are `v-list-item` with `prepend-icon`. In tight spaces (a side sheet header) the activator is an icon button with `aria-label` and a tooltip (`RecipesCopyIngredientsMenu compact`) |
 
 ### Navigation
 
@@ -115,10 +116,25 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 - **Desktop (`useDisplay().mobile` false, ≥ 1280 px):** the three trailing actions (backup, restore, sign out) are labelled icon buttons. MD3 allows up to three.
 - **Mobile and tablet (< 1280 px):** a navigation icon opens a `v-navigation-drawer temporary` whose content is a `v-list nav class="md3-selectable"`. Destinations are `v-list-item :to`, and actions are `v-list-item` with `prepend-icon`. Never put a `v-btn` inside a `v-list-item`.
 
+### Side sheet with a tab (companion content on narrow screens)
+
+Used on the recipe detail page below `md` (960 px) for the ingredients, once the inline ingredients card has scrolled out of view (#12). Component: `RecipesIngredientsSideSheet` (`components/recipes/IngredientsSideSheet.vue`); styles: `.md3-side-sheet` in `design-system.css`.
+
+- **What it is:** an MD3 *standard* side sheet on the right, below the app bar, with a tab handle on its left edge. The tab is part of the sheet and slides with it; collapsed, only the tab is on screen. One boolean (`v-model`, on the detail page `ingredientsDrawerOpen`) expands or collapses it.
+- **No scrim, on purpose.** The sheet is a reference beside the steps, not a task. With a scrim, tapping a step would only close the sheet; without one, tapping a step number still selects it and highlights its ingredients in the open sheet. Width is `min(280px, 100vw - 128px)`, so at least 128 px of steps (including the step numbers) stay uncovered.
+- **The tab is not a `v-btn`.** It is a native `<button>` styled as a tab: `secondary-container` fill, 16 px radius on the outer corners only, an icon (`mdi-format-list-bulleted`) and the vertical label. It still has the MD3 state layer, ripple and a focus ring.
+- **Accessibility:** the tab's visible label is its name; it carries `aria-expanded` and `aria-controls` (the panel id). Enter/Space toggle (native button). Escape anywhere in the sheet collapses it and returns focus to the tab. The collapsed panel is `inert`, so off-screen content can't take focus.
+- **Visibility:** the page shows the sheet only when it is useful (here: `!mdAndUp` and the inline card not intersecting, via VueUse `useIntersectionObserver` with the app bar height as a negative top `rootMargin`). When it goes away, it is collapsed, so it never reappears already open. Content beside the tab reserves its width (`pe-10` on the steps column below `md`).
+- Reuse the same content component inside it (here `RecipesIngredientList`), so state such as step highlighting shows in both places. Its `actions` slot holds header actions (here the compact copy menu).
+
+### Copying ingredients (#8)
+
+`RecipesCopyIngredientsMenu` sits at the end of the ingredients card header (`v-card-item` `#append`) and, compact, in the side sheet header. "Copy all ingredients" is always there; "Copy missing ingredients (N)" appears only when the user picked ingredients in the home page search bar (shared via `useIngredientSelection()`), and is disabled at N = 0. "Missing" means not picked, matched by exact name, the same rule `ListView.vue` uses for "Remaining ingredients" (`missingIngredients()`). The copied text is one `amount unit name` line per ingredient, from the same `formatIngredientLine()` the list displays, so amounts lose trailing zeros ("2.00" shows and copies as "2").
+
 ### Surfaces and content
 
 - **Section of a form** (ingredients, steps): `v-card color="surface-container-low"` with a `v-card-title class="text-title-large"`.
-- **Recipe detail:** a `v-img` hero with a scrim gradient (text on images is the one place `text-white` is allowed), then content on `surface`.
+- **Recipe detail:** a plain header row (the recipe name as the page `h1`, the edit icon button at the end), then content on `surface`. No hero image: recipes have no image field, and the stock photo cost a third of a phone screen (#13).
 - **Lists the user selects from** (steps, ingredients, nav): `v-list class="md3-selectable"`. The active item gets the `secondary-container` fill. Don't write custom highlight CSS.
 - **Step numbers:** `v-avatar color="secondary-container" size="32"` with the number as text. MDI only has numeric glyphs for 0–9.
 
@@ -126,7 +142,8 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 
 | Situation | Component |
 |---|---|
-| Brief success ("Backup created") | `v-snackbar`, optional action button inside |
+| Brief success ("Backup created", "Copied 8 ingredients") | `v-snackbar` (default inverse surface, 6 s), optional action button inside. Say what happened and how much |
+| Copy to clipboard failed or isn't available (not HTTPS) | A dialog that says why and shows the text in a read-only `v-textarea`, so the user can still copy it by hand (`RecipesCopyIngredientsMenu`) |
 | Error that blocks the task | `v-alert type="error"` inline (forms) or a dialog (actions with no form) |
 | Informational banner in a form ("Restored your unsaved changes") | `v-alert type="info"` |
 | Loading a list | `v-data-table :loading` |
@@ -144,4 +161,3 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 - Every icon-only button has `aria-label`. A tooltip is a description, not a name.
 - Anything clickable is a button, link or list item, never a bare `v-icon` with `@click`.
 - Colour is never the only signal: a selected ingredient also shows a check icon and bold text.
-- Text on images sits on the hero's scrim gradient.
