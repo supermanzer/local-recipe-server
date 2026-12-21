@@ -284,6 +284,7 @@ Then access frontend at the exposed dev server URL. Note: This runs within the c
 **Gateway/Nginx:**
 - `gateway/nginx.conf` reverse-proxies `/api|admin|static` to Django and everything else to Nuxt, on port 80
 - `gateway/nginx-ssl.conf` (production) adds a port-443 server block with Let's Encrypt certs for `myprivaterecipes.me`; `gateway/nginx-ssl-dev.conf` is swapped in locally via `docker-compose.override.yml` so HTTPS/cert mounting isn't required for dev
+- `gateway/nginx.dev.conf` is what the dev gateway mounts in place of `nginx.conf`: it proxies `/` to the `nuxt dev` container on `nuxt:8900` (not `nuxt:80`, which only exists in the production image) and forwards WebSocket upgrades so Vite HMR works. `docker-compose.override.yml` is gitignored, so each checkout must mount `./gateway/nginx.dev.conf:/etc/nginx/conf.d/default.conf` there itself
 
 ## Testing Approach
 
