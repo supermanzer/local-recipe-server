@@ -1,4 +1,4 @@
-# --- Development Stage: Single-Stage Build for Fast Iteration ---
+# --- Single-stage image; gunicorn in production, runserver via the dev override ---
 
 # Use the full Python 3.12-bookworm image to ensure all necessary
 # build tools (like compilers and headers) are available for complex
@@ -35,14 +35,18 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the rest of the application code
 COPY . /app/
 
-# Expose the default Django development port
+# Collect static files into STATIC_ROOT at build time; WhiteNoise serves them from there.
+# settings.py refuses to import without DJ_KEY (and reads NUXT_HOST/NUXT_PORT), so give this one command throwaway values
+# (it is not stored in the image's environment).
+RUN DJ_KEY=build-only-not-a-secret NUXT_HOST=build-only NUXT_PORT=80 \
+    python manage.py collectstatic --noinput
+
 EXPOSE 8000
 
-# Default command to run the development server
-# This is ideal for local development with a mounted volume.
-# Ensure the wait_for_db helper is executable and use it as the entrypoint so
-# the container waits for Postgres to be reachable before starting Django.
+# Ensure the wait_for_db helper is executable and use it as the entrypoint so the container
+# waits for Postgres, migrates and bootstraps the superuser before starting the app.
 RUN chmod +x /app/wait_for_db.sh
 
 ENTRYPOINT ["/bin/sh", "/app/wait_for_db.sh"]
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# Production server. Local dev overrides this with runserver (docker-compose.override.yml).
+CMD ["gunicorn", "recipes.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-"]
