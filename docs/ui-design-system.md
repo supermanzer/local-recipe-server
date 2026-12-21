@@ -1,0 +1,139 @@
+# Local Recipes design system (Material Design 3 on Vuetify 3.11)
+
+The UI is Material Design 3 expressed through Vuetify components. Everything below is set centrally. A page or component should only *choose* between the options listed here, never define its own colours, sizes or variants.
+
+| Concern | Where it lives |
+|---|---|
+| Seed colour, default theme, component defaults | `nuxt/recipe_client/plugins/vuetify.ts` |
+| Colour-role generation (light + dark) | `nuxt/recipe_client/theme/palette.ts` |
+| Type scale, button case, selected state, dividers | `nuxt/recipe_client/assets/css/design-system.css` (imported by the plugin, after `vuetify/styles`) |
+| Why the system looks like this | `docs/ui-review.md` |
+
+## Taste calls (the owner's to change)
+
+- **Seed colour: `#A0522D` (terracotta / sienna).** A warm, food-adjacent hue. The generator derives a terracotta primary, a muted clay secondary, an olive-herb tertiary (hue + 60°) and warm off-white neutrals. To re-theme, change `SEED_COLOR` in `plugins/vuetify.ts`. All role pairs were checked for WCAG AA contrast with this seed and with green, blue and yellow seeds.
+- **Default theme: `'system'`.** Light or dark follows the device. Set `DEFAULT_THEME` to `'light'` or `'dark'` to force one. Both schemes are always generated.
+
+## Colour roles
+
+Colours are generated from the seed as MD3 tonal palettes. Tone is CIE L*, the same lightness axis MD3's HCT space uses. Use roles by name (`color="primary"`, `bg-surface-container-low`, `text-error`), never palette names like `green-darken-3`, hex values or `rgba()`.
+
+| Role | Light tone / dark tone | Use for |
+|---|---|---|
+| `primary` / `on-primary` | 40 / 80 | Filled buttons, active controls, links, focused fields |
+| `primary-container` / `on-primary-container` | 90 / 30 | FAB, prominent but not urgent fills |
+| `secondary-container` / `on-secondary-container` | 90 / 30 | Selected state: active nav item, selected step, highlighted ingredient; tonal buttons |
+| `tertiary`, `tertiary-container` | 40 / 80, 90 / 30 | Accents that should not read as "primary action" (reserved; not used yet) |
+| `error`, `error-container` | 40 / 80, 90 / 30 | Destructive actions and error messages |
+| `surface` / `on-surface` | 98 / 6 | Page background and default text |
+| `surface-container-lowest` … `-highest` | 100→90 / 4→22 | Card and section fills, low to high emphasis |
+| `md-on-surface-variant` | 30 / 80 | Secondary text, idle icons |
+| `outline` / `outline-variant` | 50 / 60, 80 / 30 | Field outlines / dividers, outlined cards |
+| `surface-variant` / `on-surface-variant` (**Vuetify names**) | MD3 inverse surface | Tooltips, snackbars (Vuetify paints these with `surface-variant`) |
+| `success`, `warning`, `info` | 40 / 80 | Alert and status icons only |
+
+**Naming trap:** Vuetify uses `surface-variant` for its *inverse* surface. MD3's surface-variant pair is therefore exposed as `md-surface-variant` / `md-on-surface-variant`. For "secondary text", use `text-md-on-surface-variant`.
+
+## Typography
+
+Vuetify 3.11 ships only the MD2 classes (`text-h1` …). `design-system.css` adds the MD3 roles, using the class names Vuetify 4 adopts:
+
+| Role | Class | Use for |
+|---|---|---|
+| Headline large, 32/40 | `text-headline-large` | Page title (one per page) |
+| Headline small, 24/32 | `text-headline-small` | Recipe name on the hero, dialog titles |
+| Title large, 22/28 | `text-title-large` | Card / section titles ("Ingredients", "Steps") |
+| Title medium, 16/24 medium | `text-title-medium` | List item titles, subheaders |
+| Body large / medium, 16 / 14 | `text-body-large`, `text-body-medium` | Running text, step instructions |
+| Label large, 14 medium | (automatic on buttons) | Button labels: sentence case, never upper case |
+
+Do not use `text-h1`…`text-h6` in new code. Display roles are available but unused: this app has no hero marketing text.
+
+## Spacing and layout
+
+- 4 px grid through Vuetify spacing utilities (`pa-4` = 16 px). Inside a card: `pa-4`. Between sections of a page: `mb-6` (24 px). Between fields in a group: `ga-4` or `v-row` gutters.
+- Page content sits in `v-container` (from the default layout), capped at `max-width: 1200px` so forms and tables don't stretch across wide screens.
+- Responsive breakpoints are Vuetify's: `xs` < 600, `sm` < 960, `md` < 1280. Repeated form rows stack on `xs` and go inline from `sm`/`md` (`cols="12" sm="…"`). Never use a bare `cols="1"`.
+- Form actions sit at the end of the form, right-aligned (`d-flex justify-end ga-2`), dismissive action first.
+
+## Shape
+
+| MD3 shape | Vuetify | Applied to |
+|---|---|---|
+| Full | `rounded="pill"` | All buttons (default) |
+| Small (8 px) | `rounded="lg"` | Cards, chips, alerts, FAB (defaults) |
+| Extra large (24 px) | `rounded="xl"` | Dialog cards (default via `VDialog > VCard`) |
+
+## Elevation
+
+MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="flat"` (default) on a `surface-container-*` colour. Shadows belong to things that float: menus, dialogs, the FAB, and the app bar once content scrolls under it (`scroll-behavior="elevate"`). Do not set `elevation` on cards.
+
+## Component defaults (set in `plugins/vuetify.ts`)
+
+| Component | Default | Why |
+|---|---|---|
+| `VBtn` | `variant="text"`, `color="primary"`, `rounded="pill"` | The safest button is the lowest-emphasis one; promote it explicitly |
+| `VFab` | `color="primary-container"`, `rounded="lg"` | MD3 FAB |
+| `VAppBar` | `color="surface"`; nested `VBtn` colour cleared | MD3 top app bar: icons are neutral, not primary |
+| `VNavigationDrawer` | `color="surface-container-low"` | MD3 modal drawer surface |
+| `VCard` | `variant="flat"`, `rounded="lg"` | Tonal surfaces, no shadow |
+| `VDialog > VCard` | `rounded="xl"`, `color="surface-container-high"` | MD3 dialog |
+| `VMenu > VCard` | `color="surface-container"` | MD3 menu surface |
+| Text inputs (`VTextField`, `VTextarea`, `VCombobox`, `VAutocomplete`, `VSelect`, `VFileInput`) | `variant="outlined"`, `color="primary"`, `hide-details="auto"` | One field style; messages only take space when shown |
+| `VTextarea` | `auto-grow` | Step text expands instead of scrolling |
+| `VSwitch` | `inset`, `color="primary"` | MD3 switch shape |
+| `VChip` | `rounded="lg"` | MD3 8 px chips |
+| `VAlert` | `variant="tonal"`, `rounded="lg"` | Inline messages tinted, not shouting |
+| `VSnackbar` | `color="surface-variant"` (inverse surface), 6 s | MD3 snackbar |
+| `VDataTable` | `hover` | Rows are clickable |
+
+## Which component for what
+
+### Buttons: one emphasis level per job
+
+| Job | Component |
+|---|---|
+| The screen's main creation action ("New recipe") | `v-fab` (extended with a label from `sm` up; icon-only on phones), `app`, bottom end |
+| The one main action of a form or dialog (Save, Sign in, Restore) | `v-btn variant="flat"` (MD3 filled), at most one per view |
+| Secondary action next to it (Download backup) | `v-btn variant="tonal"` |
+| Dismiss (Cancel, Close) | `v-btn` (default text button) |
+| Add a row inside a form section (Add ingredient, Add step) | `v-btn variant="tonal" prepend-icon="mdi-plus"` with a text label |
+| Icon-only action (edit, remove row, app-bar actions) | `v-btn icon="…" variant="text"` **with `aria-label`** and a `v-tooltip` |
+| Destructive icon action | add `color="error"` |
+
+### Navigation
+
+- **Top app bar** (`NavBar.vue`): title links home; `scroll-behavior="elevate"`.
+- **≥ md:** the three trailing actions (backup, restore, sign out) are labelled icon buttons. MD3 allows up to three.
+- **< md:** a navigation icon opens a `v-navigation-drawer temporary` whose content is a `v-list nav class="md3-selectable"`. Destinations are `v-list-item :to`, and actions are `v-list-item` with `prepend-icon`. Never put a `v-btn` inside a `v-list-item`.
+
+### Surfaces and content
+
+- **Section of a form** (ingredients, steps): `v-card color="surface-container-low"` with a `v-card-title class="text-title-large"`.
+- **Recipe detail:** a `v-img` hero with a scrim gradient (text on images is the one place `text-white` is allowed), then content on `surface`.
+- **Lists the user selects from** (steps, ingredients, nav): `v-list class="md3-selectable"`. The active item gets the `secondary-container` fill. Don't write custom highlight CSS.
+- **Step numbers:** `v-avatar color="secondary-container" size="32"` with the number as text. MDI only has numeric glyphs for 0–9.
+
+### Feedback
+
+| Situation | Component |
+|---|---|
+| Brief success ("Backup created") | `v-snackbar`, optional action button inside |
+| Error that blocks the task | `v-alert type="error"` inline (forms) or a dialog (actions with no form) |
+| Informational banner in a form ("Restored your unsaved changes") | `v-alert type="info"` |
+| Loading a list | `v-data-table :loading` |
+| Loading a page | `v-skeleton-loader` with a matching shape |
+| Nothing to show | `v-empty-state` (in the table's `no-data` slot) |
+
+### Inputs
+
+- One variant: outlined (default; do not override per field).
+- Give credential fields `autocomplete` (`username`, `current-password`).
+- Use `density="comfortable"` only for repeated rows (ingredient and step rows). Everything else uses the default density.
+
+## Accessibility rules
+
+- Every icon-only button has `aria-label`. A tooltip is a description, not a name.
+- Anything clickable is a button, link or list item, never a bare `v-icon` with `@click`.
+- Colour is never the only signal: a selected ingredient also shows a check icon and bold text.
+- Text on images sits on the hero's scrim gradient.
