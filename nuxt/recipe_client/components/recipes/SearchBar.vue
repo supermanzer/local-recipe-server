@@ -1,31 +1,18 @@
 <template>
-    <v-row class="my-2" justify="space-around"> 
-        <v-combobox
-            v-if="ingredients"
-            v-model="state.ingrediengs"
-            :items="ingredients"
-            item-title="name"
-            item-value="id"
-            multiple
-            label="Search Ingredients"
-            variant="underlined"
-            chips
-            clearable
-            prepend-icon="mdi-magnify"
-            @update:model-value="selectIngredient"
-        />
-        <v-tooltip text="Create new recipe">
-            <template #activator="{props}">
-                <v-btn
-                    v-bind="props"
-                    icon="mdi-plus"
-                    color="green-darken-3"
-                    class="mx-4"
-                    to="recipes/new"
-                />
-            </template>
-        </v-tooltip>
-    </v-row>
+    <v-combobox
+        v-if="ingredients"
+        v-model="state.ingrediengs"
+        :items="ingredients"
+        item-title="name"
+        item-value="id"
+        multiple
+        label="Search by ingredients"
+        prepend-inner-icon="mdi-magnify"
+        chips
+        closable-chips
+        clearable
+        @update:model-value="selectIngredient"
+    />
 </template>
 
 <script setup lang="js">

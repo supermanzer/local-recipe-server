@@ -1,71 +1,73 @@
 <template>
     <div>
-        <v-tooltip location="left" text="Create recipes backup file">
+        <!-- Activator: list item inside the navigation drawer, icon button in the app bar -->
+        <v-list-item
+            v-if="listItem"
+            prepend-icon="mdi-content-save-outline"
+            title="Back up recipes"
+            @click="createBackup"
+        />
+        <v-tooltip v-else location="bottom" text="Back up recipes">
             <template #activator="{props}">
                 <v-btn
-                    prepend-icon="mdi-content-save"
-                    text="backup"
-                    variant="text"
-                    :block="block"
                     v-bind="props"
+                    icon="mdi-content-save-outline"
+                    aria-label="Back up recipes"
                     @click="createBackup"
                 />
             </template>
         </v-tooltip>
-        <v-dialog
-         v-model="isActive"
-         width="auto"
-        >
+
+        <!-- Success is brief feedback: snackbar, with the download as its action -->
+        <v-snackbar v-model="showSuccess">
+            {{ successText }}
+            <template #actions>
+                <v-btn color="inverse-primary" text="Download" @click="downloadLatestBackup" />
+            </template>
+        </v-snackbar>
+
+        <!-- An error needs acknowledging: dialog -->
+        <v-dialog v-model="showError" max-width="420">
             <v-card
-                :prepend-icon="icon"
-                :text="dialogText"
-                :title="title"
+                prepend-icon="mdi-alert-circle-outline"
+                title="Backup failed"
+                :text="errorText"
             >
                 <template #actions>
-                    <v-btn 
-                     v-if="canDownload"
-                     class="ms-auto"
-                     variant="outlined"
-                     text="Download File"
-                     @click="downloadLatestBackup"
-                    />
                     <v-btn
-                        class="ms-auto"
-                        text="Close"
-                        @click="isActive = false"
+                        v-if="canDownload"
+                        variant="tonal"
+                        text="Download last backup"
+                        @click="downloadLatestBackup"
                     />
+                    <v-btn text="Close" @click="showError = false" />
                 </template>
             </v-card>
-
         </v-dialog>
     </div>
 </template>
 
 <script setup lang="ts">
     const {triggerBackup, downloadLatestBackup} = recipeUtils();
-    const {block} = defineProps({
-        block: {type: Boolean, required: false, default: false}
+    const {listItem} = defineProps({
+        listItem: {type: Boolean, required: false, default: false}
     })
 
-    const isActive = ref(false);
-    const dialogText = ref('');
-    const icon = ref('');
-    const title = ref('');
+    const showSuccess = ref(false);
+    const showError = ref(false);
+    const successText = ref('');
+    const errorText = ref('');
     const canDownload = ref(false);
 
     const createBackup = async() => {
         const result = await triggerBackup()
         if (result.error) {
-            dialogText.value = result.error
-            icon.value = 'mdi-alert-outline'
-            title.value = "Error"
-
+            errorText.value = result.error
+            showError.value = true
         } else {
-            dialogText.value = result.message || ''
-            icon.value = 'mdi-check-circle-outline'
-            title.value = "Success"
+            successText.value = result.message || 'Backup created'
             canDownload.value = true;
+            showSuccess.value = true
         }
-        isActive.value = true
     }
 </script>

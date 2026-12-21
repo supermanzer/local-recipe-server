@@ -1,9 +1,9 @@
 <template>
-   <v-list :items="ingredients" item-title="name" item-value="id">
-   
-    <RecipesIngredientListItem  
-      v-for="ingredient in ingredients" 
-      :key="ingredient.id"  
+   <!-- md3-selectable: ingredients used by the selected step get the MD3 selected fill -->
+   <v-list class="md3-selectable" density="comfortable">
+    <RecipesIngredientListItem
+      v-for="ingredient in ingredients"
+      :key="ingredient.id"
       :ingredient="ingredient"
       :highlighted-ids="highlightedIds"
     />

@@ -1,21 +1,24 @@
 <template>
     <div>
-        <v-list lines="three" item-props>
+        <h2 v-if="!steps[0]?.component" class="text-title-large mb-2">Steps</h2>
+        <v-list lines="three" class="md3-selectable">
             <template v-for="(step, idx) in steps" :key="step.id">
-                <v-list-subheader v-if="idx === 0 && !step.component" title="Steps"></v-list-subheader>
-                <v-list-subheader v-if="isNewComponentGroup(idx)" :title="`For the ${step.component}`"></v-list-subheader>
+                <v-list-subheader v-if="isNewComponentGroup(idx)" class="text-title-small" :title="`For the ${step.component}`" />
                 <v-list-item
                     :active="activeStepId === step.id"
+                    rounded="lg"
                     @click="selectStep(step)"
-                    class="cursor-pointer"
                 >
-                    <template v-slot:prepend>
-                        <v-icon :icon="`numeric-${step.order}-circle`"></v-icon>
+                    <template #prepend>
+                        <!-- Avatar, not an icon: MDI only has numeric-circle glyphs for 0-9 -->
+                        <v-avatar color="secondary-container" size="32" class="text-label-large">
+                            {{ step.order }}
+                        </v-avatar>
                     </template>
-                    <v-list-item-title>Step {{ step.order }}</v-list-item-title>
-                    <p class="text-pre-wrap">{{ step.step }}</p>
+                    <v-list-item-title class="text-title-medium">Step {{ step.order }}</v-list-item-title>
+                    <p class="text-body-medium text-pre-wrap">{{ step.step }}</p>
                 </v-list-item>
-                <v-divider v-if="idx < steps.length - 1" :inset="true"></v-divider>
+                <v-divider v-if="idx < steps.length - 1" inset />
             </template>
         </v-list>
     </div>
@@ -42,9 +45,3 @@ const selectStep = (step) => {
     emit('step-selected', step)
 }
 </script>
-
-<style scoped>
-.cursor-pointer {
-    cursor: pointer;
-}
-</style>

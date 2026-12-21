@@ -1,39 +1,56 @@
 <template>
-    <v-card v-if="recipe !== null">
+    <v-skeleton-loader
+        v-if="status === 'pending'"
+        type="image, heading, list-item-three-line@3"
+        class="bg-transparent"
+    />
+    <v-card v-else-if="recipe">
         <v-img
          :src="img"
+         alt=""
          height="300"
          gradient="to top, rgba(0,0,0,0.8), rgba(0,0,0,0.2)"
          cover
-         class="align-end text-white"
+         class="align-end rounded-lg"
         >
-            <v-card-title class="d-flex justify-space-between">{{ recipe.name }}     <RecipesEditButton /></v-card-title>
+            <!-- Text on an image sits on the scrim: the one place text-white is allowed -->
+            <div class="d-flex align-center justify-space-between ga-4 pa-4 text-white">
+                <h1 class="text-headline-small">{{ recipe.name }}</h1>
+                <RecipesEditButton />
+            </div>
         </v-img>
-        <v-card-text>
+        <v-card-text class="px-0 pt-6">
             <v-row>
-                <v-col cols="12" sm="12" md="4">
-                    <RecipesIngredientList 
-                        :ingredients="recipe.ingredients"
-                        :highlighted-ids="highlightedIngredientIds"
-                    />
+                <v-col cols="12" md="4">
+                    <v-card color="surface-container-low">
+                        <v-card-title class="text-title-large">Ingredients</v-card-title>
+                        <RecipesIngredientList
+                            :ingredients="recipe.ingredients"
+                            :highlighted-ids="highlightedIngredientIds"
+                        />
+                    </v-card>
                 </v-col>
-                <v-col cols="12" sm="12" md="8">
-                    <RecipesStepList 
+                <v-col cols="12" md="8">
+                    <RecipesStepList
                         :steps="recipe.recipe_steps"
                         @step-selected="onStepSelected"
                     />
                 </v-col>
             </v-row>
-            
-            
         </v-card-text>
     </v-card>
+    <v-empty-state
+        v-else
+        icon="mdi-pot-steam-outline"
+        title="Recipe not found"
+        text="It may have been removed, or it could not be loaded."
+    />
 </template>
 
 <script setup lang="js">
 const {getRecipe} = recipeUtils();
 const route  = useRoute();
-const {data:recipe, _error} = useAsyncData('recipe', () => getRecipe(route.params.id))
+const {data:recipe, status} = useAsyncData('recipe', () => getRecipe(route.params.id))
 
 definePageMeta({
     name: "RecipeDetail",

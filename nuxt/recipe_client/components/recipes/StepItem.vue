@@ -1,37 +1,54 @@
 <template>
-    <v-list-item>
-        <v-row>
-            <v-col cols="12">
-                <v-text-field
-                    :model-value="step.component"
-                    label="Section heading (optional, e.g. &quot;For the sauce&quot;)"
-                    density="compact"
-                    clearable
-                    @update:model-value="updateComponent"
-                />
-            </v-col>
-        </v-row>
-        <v-row>
-            <v-col cols="1">
+    <!-- One step = one outlined block on the section surface -->
+    <div class="md3-outlined rounded-lg bg-surface pa-4">
+        <div class="d-flex align-center mb-3">
+            <span class="text-title-medium">Step {{ step.order }}</span>
+            <v-spacer />
+            <v-tooltip text="Remove step">
+                <template #activator="{ props: delProps }">
+                    <v-btn
+                        v-bind="delProps"
+                        icon="mdi-delete-outline"
+                        color="error"
+                        density="comfortable"
+                        :aria-label="`Remove step ${step.order}`"
+                        @click="$emit('delete')"
+                    />
+                </template>
+            </v-tooltip>
+        </div>
+        <v-row dense>
+            <v-col cols="4" sm="3" md="2">
                 <v-text-field
                     :model-value="step.order"
                     label="Step #"
                     type="number"
                     min="1"
-                    density="compact"
+                    density="comfortable"
                     @update:model-value="updateOrder"
                 />
             </v-col>
-            <v-col cols="5">
+            <v-col cols="8" sm="9" md="10">
+                <v-text-field
+                    :model-value="step.component"
+                    label="Section (optional)"
+                    placeholder="e.g. sauce"
+                    hint="Shown on the recipe as “For the …”"
+                    density="comfortable"
+                    clearable
+                    @update:model-value="updateComponent"
+                />
+            </v-col>
+            <v-col cols="12" md="7">
                 <v-textarea
                     :model-value="step.step"
-                    label="Step Instructions"
+                    label="Step instructions"
                     rows="3"
-                    density="compact"
+                    density="comfortable"
                     @update:model-value="updateStepText"
                 />
             </v-col>
-            <v-col cols="5">
+            <v-col cols="12" md="5">
                 <v-autocomplete
                     v-model="selectedIngredients"
                     :items="ingredientOptions"
@@ -39,21 +56,12 @@
                     multiple
                     chips
                     closable-chips
-                    density="compact"
+                    density="comfortable"
                     @update:model-value="updateIngredients"
                 />
             </v-col>
-            <v-col cols="1">
-                <v-btn
-                    icon="mdi-minus"
-                    variant="outlined"
-                    color="error"
-                    size="small"
-                    @click="$emit('delete')"
-                />
-            </v-col>
         </v-row>
-    </v-list-item>
+    </div>
 </template>
 
 <script setup lang="ts">
