@@ -10,7 +10,7 @@ Local Recipe Server is a self-hosted recipe management application using a 3-tie
 - **Database**: PostgreSQL with persistent volume
 - **Orchestration**: Docker Compose with an Nginx gateway for routing and SSL termination
 
-**Deployment:** Production runs on a DigitalOcean droplet (domain `myprivaterecipes.me`, see `gateway/nginx-ssl.conf`), fronted by Let's Encrypt certs mounted from `/etc/letsencrypt`. The `k8s/` directory at the project root is a **leftover from an earlier deployment attempt** targeting a Raspberry Pi cluster running microk8s — it is not used, not maintained, and can be ignored (or removed) safely.
+**Deployment:** Production runs on a DigitalOcean droplet (domain `recipes.supermanzer.io`; the old `myprivaterecipes.me` is retired; see `gateway/nginx-ssl.conf`), fronted by Let's Encrypt certs mounted from `/etc/letsencrypt`. The `k8s/` directory at the project root is a **leftover from an earlier deployment attempt** targeting a Raspberry Pi cluster running microk8s — it is not used, not maintained, and can be ignored (or removed) safely.
 
 ## Quick Start Commands
 
@@ -72,14 +72,14 @@ The droplet runs out of RAM building images, so images are built on a laptop and
 # laptop (one-time: docker login ghcr.io with a PAT that has write:packages)
 scripts/publish-images.sh            # linux/amd64, pushes :latest and :<git-sha>; --dry-run builds only
 
-# droplet
-git pull && docker-compose pull && docker-compose up -d --no-build
-# pin / roll back: IMAGE_TAG=<git-sha> docker-compose up -d --no-build
+# droplet (Compose v2 only: there is no `docker-compose` binary there)
+git pull && docker compose pull && docker compose up -d --no-build
+# pin / roll back: IMAGE_TAG=<git-sha> docker compose up -d --no-build
 ```
 
-- **CI:** `.github/workflows/publish-images.yml` builds and pushes both images on every push to `main` that touches `django2/` or `nuxt/` (or via *Run workflow*), tagged `:latest` and `:<short-sha>`. `API_BASE` comes from the repo variable `PROD_API_BASE` (default `https://myprivaterecipes.me/api`). `scripts/publish-images.sh` remains as the manual fallback. Let the workflow create the packages on its first run (not a laptop push) so they're linked to the repo.
+- **CI:** `.github/workflows/publish-images.yml` builds and pushes both images on every push to `main` that touches `django2/` or `nuxt/` (or via *Run workflow*), tagged `:latest` and `:<short-sha>`. `API_BASE` comes from the repo variable `PROD_API_BASE` (default `https://recipes.supermanzer.io/api`). `scripts/publish-images.sh` remains as the manual fallback. Let the workflow create the packages on its first run (not a laptop push) so they're linked to the repo.
 - Always `--platform linux/amd64` (the script does it): an Apple Silicon build is arm64 and fails on the droplet with `exec format error`.
-- The Nuxt image bakes `API_BASE` at build time, so it is production-specific; the script uses `PROD_API_BASE` (default `https://myprivaterecipes.me/api`), not the local `.env`.
+- The Nuxt image bakes `API_BASE` at build time, so it is production-specific; the script uses `PROD_API_BASE` (default `https://recipes.supermanzer.io/api`), not the local `.env`.
 - Prod no longer bind-mounts the source: django2 runs the code in the image and mounts only `./django2/media` (backups). The `./django2:/app` source mount lives in the (untracked) `docker-compose.override.yml` for local dev — recreate it there if you rebuild that file.
 - django2 runs **gunicorn** (3 sync workers) in the image; static files are collected at build time and served by WhiteNoise (the gateway still proxies `/static/` to Django). `docker-compose.override.yml` sets `command: runserver` for local hot reload — keep that if you rebuild the override.
 - First push creates private packages: make them public in GitHub package settings, or `docker login ghcr.io` on the droplet with a `read:packages` PAT.

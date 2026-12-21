@@ -2,7 +2,7 @@
 # only pulls:  git pull && docker-compose pull && docker-compose up -d --no-build
 #
 # The Nuxt image bakes API_BASE in at build time. It comes from the repository variable
-# PROD_API_BASE, defaulting to https://myprivaterecipes.me/api (same default as
+# PROD_API_BASE, defaulting to https://recipes.supermanzer.io/api (same default as
 # scripts/publish-images.sh).
 #
 # First run: let THIS workflow create the packages (don't push them from a laptop first), so
@@ -40,7 +40,7 @@ jobs:
             context: ./django2
           - image: recipe-nuxt
             context: ./nuxt
-            build_args: API_BASE=${{ vars.PROD_API_BASE || 'https://myprivaterecipes.me/api' }}
+            build_args: API_BASE=${{ vars.PROD_API_BASE || 'https://recipes.supermanzer.io/api' }}
     steps:
       - uses: actions/checkout@v7
 

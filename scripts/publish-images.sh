@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 
 OWNER=supermanzer
 REPO_URL=https://github.com/supermanzer/local-recipe-server
-PROD_API_BASE="${PROD_API_BASE:-https://myprivaterecipes.me/api}"
+PROD_API_BASE="${PROD_API_BASE:-https://recipes.supermanzer.io/api}"
 SHA=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain)" ] || echo "warning: working tree is dirty; :$SHA won't match the pushed image" >&2
 
