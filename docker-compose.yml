@@ -17,6 +17,8 @@ services:
 
   nuxt:
     restart: always
+    # Built on a laptop and pulled on the droplet: scripts/publish-images.sh
+    image: ${NUXT_IMAGE:-ghcr.io/supermanzer/recipe-nuxt}:${IMAGE_TAG:-latest}
     build:
       context: ./nuxt
       args:
@@ -29,9 +31,12 @@ services:
 
   django2:
     restart: always
+    image: ${DJANGO_IMAGE:-ghcr.io/supermanzer/recipe-django}:${IMAGE_TAG:-latest}
     build: ./django2
     volumes:
-      - ./django2:/app
+      # Only the backups dir: the code comes from the image. (The ./django2:/app source mount
+      # for local dev lives in docker-compose.override.yml.)
+      - ./django2/media:/app/media
     expose:
       - "8000"
     env_file:

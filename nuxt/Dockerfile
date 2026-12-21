@@ -4,7 +4,7 @@
 #
 
 # Build stage
-FROM node:latest AS build-stage
+FROM node:22-alpine AS build-stage
 
 # Allow passing API_BASE at build time so `process.env.API_BASE` is
 # available while running `npm run generate` (static generation).
