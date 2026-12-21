@@ -1,28 +1,11 @@
 /**
- * Global auth error interceptor 
- * Intercepts all $fetch requests and handles 401 and 403 responses
+ * Provides a plain `$api` fetch instance (`nuxtApp.$api`) for the token endpoints.
+ *
+ * It deliberately has no 401/403 redirect hooks: a failed login or a failed refresh is
+ * handled by the caller. Session-ending redirects live in `useAuth.makeAuthRequest()`.
  */
 
 export default defineNuxtPlugin((nuxtApp) => {
-    console.log("Adding Auth API Wrapper");
-
-    const $api = $fetch.create({
-        onResponse({ response }) {
-            console.log("GOT API RESPONSE:\n", response)
-            if (response.status === 401 || response.status === 403) {
-                console.log("REDIRECTING CLIENT TO LOGIN");
-
-                navigateTo('/login')
-            }
-        },
-        onResponseError({ response }) {
-            console.log("GOT API ERROR:\n", response);
-
-            if (response.status === 401 || response.status === 403) {
-                console.log("REDIRECTING CLIENT TO LOGIN");
-                navigateTo('/login')
-            }
-        }
-    })
+    const $api = $fetch.create({})
     nuxtApp.provide('api', $api)
 })

@@ -1,4 +1,5 @@
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin(async () => {
     const { initAuth } = useAuth()
-    initAuth()
+    // Awaited so route middleware sees the validated (or cleared) session
+    await initAuth()
 })
