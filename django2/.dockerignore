@@ -1,0 +1,11 @@
+# Images are pushed to a public registry: nothing user-specific or secret may enter the context.
+media/
+*.json.bak
+.env
+.env.*
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+db.sqlite3

@@ -64,6 +64,24 @@ curl 'http://localhost:8585/api/recipes/?ingredients=1&ingredients=2'
 # http://localhost (ports 80/443)
 ```
 
+## Building & Deploying Images
+
+The droplet runs out of RAM building images, so images are built on a laptop and pulled there. They live in GHCR: `ghcr.io/supermanzer/recipe-django` and `recipe-nuxt` (this repo is public, so keep secrets and user data out of the build contexts — see the `.dockerignore` files).
+
+```bash
+# laptop (one-time: docker login ghcr.io with a PAT that has write:packages)
+scripts/publish-images.sh            # linux/amd64, pushes :latest and :<git-sha>; --dry-run builds only
+
+# droplet
+git pull && docker-compose pull && docker-compose up -d --no-build
+# pin / roll back: IMAGE_TAG=<git-sha> docker-compose up -d --no-build
+```
+
+- Always `--platform linux/amd64` (the script does it): an Apple Silicon build is arm64 and fails on the droplet with `exec format error`.
+- The Nuxt image bakes `API_BASE` at build time, so it is production-specific; the script uses `PROD_API_BASE` (default `https://myprivaterecipes.me/api`), not the local `.env`.
+- Prod no longer bind-mounts the source: django2 runs the code in the image and mounts only `./django2/media` (backups). The `./django2:/app` source mount lives in the (untracked) `docker-compose.override.yml` for local dev — recreate it there if you rebuild that file.
+- First push creates private packages: make them public in GitHub package settings, or `docker login ghcr.io` on the droplet with a `read:packages` PAT.
+
 ## Architecture Deep Dive
 
 ### Data Model
