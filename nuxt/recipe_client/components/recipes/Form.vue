@@ -1,11 +1,11 @@
 <template>
-    <v-card flat color="grey-lighten-3">
-        <v-form class="my-6 px-4">
-            <p class="text-h3 my-5">{{ name }}</p>
-            <v-alert v-if="restoredDraft" type="info" variant="tonal" class="mb-4">
+    <div>
+        <h1 class="text-headline-large mb-6">{{ name }}</h1>
+        <v-form class="d-flex flex-column ga-6">
+            <v-alert v-if="restoredDraft" type="info">
                 Restored your unsaved changes.
             </v-alert>
-            <v-alert v-if="saveError" type="error" variant="tonal" class="mb-4">
+            <v-alert v-if="saveError" type="error">
                 {{ saveError }}
             </v-alert>
             <v-text-field
@@ -19,29 +19,28 @@
               :options="ingredientOptions"
               @update:model-value="formData.ingredients = $event"
             />
-            <v-divider class="my-4"></v-divider>
             <!-- Steps -->
-             <CreateSteps
-             v-model="formData.steps"
-             :ingredients="formData.ingredients"
-             @update:model-value="formData.steps = $event"
-             />
-            <!-- Action Buttons -->
-            <v-row class="action-buttons my-4" justify="space-around">
+            <CreateSteps
+              v-model="formData.steps"
+              :ingredients="formData.ingredients"
+              @update:model-value="formData.steps = $event"
+            />
+            <!-- Actions: trailing edge, dismissive first, one filled button -->
+            <div class="d-flex justify-end ga-2">
                 <v-btn
-                  color="secondary"
                   text="Cancel"
                   @click="cancelEdit"
                 />
                 <v-btn
-                  color="primary"
+                  variant="flat"
                   text="Save"
+                  prepend-icon="mdi-content-save-outline"
                   :loading="isSubmitting"
                   @click="submitRecipe"
                 />
-            </v-row>
+            </div>
         </v-form>
-    </v-card>
+    </div>
 </template>
 
 <script setup lang="ts">

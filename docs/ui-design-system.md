@@ -104,8 +104,8 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 ### Navigation
 
 - **Top app bar** (`NavBar.vue`): title links home; `scroll-behavior="elevate"`.
-- **≥ md:** the three trailing actions (backup, restore, sign out) are labelled icon buttons. MD3 allows up to three.
-- **< md:** a navigation icon opens a `v-navigation-drawer temporary` whose content is a `v-list nav class="md3-selectable"`. Destinations are `v-list-item :to`, and actions are `v-list-item` with `prepend-icon`. Never put a `v-btn` inside a `v-list-item`.
+- **Desktop (`useDisplay().mobile` false, ≥ 1280 px):** the three trailing actions (backup, restore, sign out) are labelled icon buttons. MD3 allows up to three.
+- **Mobile and tablet (< 1280 px):** a navigation icon opens a `v-navigation-drawer temporary` whose content is a `v-list nav class="md3-selectable"`. Destinations are `v-list-item :to`, and actions are `v-list-item` with `prepend-icon`. Never put a `v-btn` inside a `v-list-item`.
 
 ### Surfaces and content
 
