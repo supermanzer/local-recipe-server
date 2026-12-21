@@ -1,0 +1,75 @@
+/*
+ * Material Design 3 tokens that Vuetify 3.11 has no setting for.
+ * Colours come from the Vuetify theme (plugins/vuetify.ts); this file only uses
+ * its CSS variables, so it follows light/dark automatically.
+ * See docs/ui-design-system.md.
+ */
+
+/* ---------- Type scale (MD3 roles; Vuetify 3 only ships the MD2 text-h1… classes) ----------
+ * Names match the MD3 roles and Vuetify 4's class names, so a later upgrade keeps them working. */
+.text-display-large   { font-size: 3.5625rem; line-height: 4rem;    font-weight: 400; letter-spacing: -0.015625rem; }
+.text-display-medium  { font-size: 2.8125rem; line-height: 3.25rem; font-weight: 400; letter-spacing: 0; }
+.text-display-small   { font-size: 2.25rem;   line-height: 2.75rem; font-weight: 400; letter-spacing: 0; }
+.text-headline-large  { font-size: 2rem;      line-height: 2.5rem;  font-weight: 400; letter-spacing: 0; }
+.text-headline-medium { font-size: 1.75rem;   line-height: 2.25rem; font-weight: 400; letter-spacing: 0; }
+.text-headline-small  { font-size: 1.5rem;    line-height: 2rem;    font-weight: 400; letter-spacing: 0; }
+.text-title-large     { font-size: 1.375rem;  line-height: 1.75rem; font-weight: 400; letter-spacing: 0; }
+.text-title-medium    { font-size: 1rem;      line-height: 1.5rem;  font-weight: 500; letter-spacing: 0.009375rem; }
+.text-title-small     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 500; letter-spacing: 0.00625rem; }
+.text-body-large      { font-size: 1rem;      line-height: 1.5rem;  font-weight: 400; letter-spacing: 0.03125rem; }
+.text-body-medium     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 400; letter-spacing: 0.015625rem; }
+.text-body-small      { font-size: 0.75rem;   line-height: 1rem;    font-weight: 400; letter-spacing: 0.025rem; }
+.text-label-large     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 500; letter-spacing: 0.00625rem; }
+.text-label-medium    { font-size: 0.75rem;   line-height: 1rem;    font-weight: 500; letter-spacing: 0.03125rem; }
+.text-label-small     { font-size: 0.6875rem; line-height: 1rem;    font-weight: 500; letter-spacing: 0.03125rem; }
+
+/* ---------- Buttons: MD3 labels are sentence case (label-large), not MD2 upper case ----------
+ * Doubled class: VBtn.css is auto-imported with the component and may load after this file. */
+.v-btn.v-btn {
+    text-transform: none;
+    letter-spacing: 0.00625rem;
+    text-indent: 0;
+}
+
+/* ---------- Selected state: MD3 "active indicator" ----------
+ * Put .md3-selectable on a v-list; its active items get the secondary-container fill
+ * (navigation drawer destinations, the selected recipe step, highlighted ingredients). */
+.md3-selectable .v-list-item--active {
+    background-color: rgb(var(--v-theme-secondary-container));
+    color: rgb(var(--v-theme-on-secondary-container));
+}
+.md3-selectable .v-list-item--active > .v-list-item__overlay {
+    opacity: 0;
+}
+
+/* ---------- Dividers and outlines use the outline-variant role ---------- */
+.v-divider.v-divider {
+    border-color: rgb(var(--v-theme-outline-variant));
+    opacity: 1;
+}
+.md3-outlined {
+    border: 1px solid rgb(var(--v-theme-outline-variant));
+}
+
+/* ---------- Menus: MD3 menu container ----------
+ * Every v-menu overlay (select/combobox/autocomplete dropdowns, the restore menu) is an opaque
+ * surface-container sheet at MD3 elevation level 2 (Vuetify elevation 3) with an outline-variant
+ * edge, so it never blends into the content underneath. Doubled classes beat VSelect.css /
+ * VCombobox.css (.v-menu > .v-overlay__content.v-select__content), which may load after this file. */
+.v-overlay.v-menu > .v-overlay__content.v-overlay__content {
+    background-color: rgb(var(--v-theme-surface-container));
+    color: rgb(var(--v-theme-on-surface-container));
+    border: 1px solid rgb(var(--v-theme-outline-variant));
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0px 3px 3px -2px var(--v-shadow-key-umbra-opacity, rgba(0, 0, 0, 0.2)),
+                0px 3px 4px 0px var(--v-shadow-key-penumbra-opacity, rgba(0, 0, 0, 0.14)),
+                0px 1px 8px 0px var(--v-shadow-key-ambient-opacity, rgba(0, 0, 0, 0.12));
+}
+/* MD3 menu items use label-large (14px), matching the body-medium table text they open over */
+.v-overlay.v-menu .v-list-item-title {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.00625rem;
+}

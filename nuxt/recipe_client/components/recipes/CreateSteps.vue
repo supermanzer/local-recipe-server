@@ -1,26 +1,21 @@
 <template>
-    <v-card>
-        <v-card-title>Steps</v-card-title>
-        <v-card-text>
-            <v-list>
-                <RecipesStepItem
-                    v-for="(step, index) in modelValue"
-                    :key="index"
-                    :step="step"
-                    :ingredients="ingredients"
-                    @update:step="updateStep(index, $event)"
-                    @delete="removeStep(index)"
-                />
-            </v-list>
+    <v-card color="surface-container-low">
+        <v-card-title class="text-title-large">Steps</v-card-title>
+        <v-card-text class="d-flex flex-column ga-4">
+            <RecipesStepItem
+                v-for="(step, index) in modelValue"
+                :key="index"
+                :step="step"
+                :ingredients="ingredients"
+                @update:step="updateStep(index, $event)"
+                @delete="removeStep(index)"
+            />
+            <p v-if="!modelValue.length" class="text-body-medium text-md-on-surface-variant">
+                No steps yet.
+            </p>
         </v-card-text>
-        <v-card-actions>
-            <v-row class="my-6 px-10" justify="end">
-                <v-tooltip text="Add Step">
-                    <template #activator="{props: addProps}">
-                        <v-btn v-bind="addProps" variant="outlined" color="green" icon="mdi-plus" @click="addStep"/>
-                    </template>
-                </v-tooltip>
-            </v-row>
+        <v-card-actions class="px-4 pb-4">
+            <v-btn variant="tonal" prepend-icon="mdi-plus" text="Add step" @click="addStep" />
         </v-card-actions>
     </v-card>
 </template>

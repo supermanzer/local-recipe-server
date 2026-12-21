@@ -1,33 +1,35 @@
 <template>
-    <div class="login-container">
-        <v-card class="ma-auto" elevation="4">
-            <v-card-title>Login For Recipes</v-card-title>
+    <div class="d-flex justify-center pt-sm-12">
+        <v-card color="surface-container-low" width="100%" max-width="400" class="pa-2">
+            <v-card-item>
+                <h1 class="text-headline-small">Sign in</h1>
+                <p class="text-body-medium text-md-on-surface-variant">to Local Recipes</p>
+            </v-card-item>
             <v-card-text>
-                <v-form @submit.prevent="handeLogin">
+                <v-form class="d-flex flex-column ga-4" @submit.prevent="handeLogin">
                     <v-text-field
                       v-model="username"
                       label="Username"
                       type="text"
-                      class="ma-4"
+                      autocomplete="username"
                     />
                     <v-text-field
                       v-model="password"
                       label="Password"
                       type="password"
-                      outlined
-                      class="ma-4"
+                      autocomplete="current-password"
                     />
-                    <v-alert v-if="error" type="error" class="mb-4">
+                    <v-alert v-if="error" type="error">
                         {{ error }}
                     </v-alert>
-                    <v-btn color="primary" block type="submit" :loading="loading">
-                        Login
+                    <v-btn variant="flat" size="large" block type="submit" :loading="loading">
+                        Sign in
                     </v-btn>
                 </v-form>
             </v-card-text>
-            <v-card-actions>
-                <span>Accounts are managed by the system administrator</span>
-            </v-card-actions>
+            <v-card-text class="pt-0 text-body-small text-md-on-surface-variant">
+                Accounts are managed by the system administrator.
+            </v-card-text>
         </v-card>
     </div>
 </template>

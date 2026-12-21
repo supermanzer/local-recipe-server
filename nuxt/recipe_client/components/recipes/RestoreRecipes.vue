@@ -2,63 +2,66 @@
     <v-menu
      v-model="menu"
      :close-on-content-click="false"
-     location="bottom start"
+     location="bottom end"
     >
-        <template #activator="{props: menu2}">
-            <v-tooltip location="left" text="Restore recipes from backup">
-                <template #activator="{props: tooltip}">
+        <template #activator="{props: menuProps}">
+            <!-- Activator: list item inside the navigation drawer, icon button in the app bar -->
+            <v-list-item
+                v-if="listItem"
+                v-bind="menuProps"
+                prepend-icon="mdi-backup-restore"
+                title="Restore from backup"
+            />
+            <v-tooltip v-else location="bottom" text="Restore recipes from backup">
+                <template #activator="{props: tooltipProps}">
                     <v-btn
-                        variant="text"
-                        v-bind="mergeProps(menu2, tooltip)"
-                        :block="block"
-                        prepend-icon="mdi-backup-restore"
-                        text="Restore"
+                        v-bind="mergeProps(menuProps, tooltipProps)"
+                        icon="mdi-backup-restore"
+                        aria-label="Restore recipes from backup"
                     />
                 </template>
             </v-tooltip>
         </template>
         <v-card
-         title="Restore Recipes"
-         subtitle="Upload JSON file"
-         min-width="400"
+         title="Restore recipes"
+         subtitle="Upload a JSON backup file"
+         min-width="300"
+         max-width="420"
         >
             <v-card-text>
-                <v-alert 
-                  v-if="alert" 
-                  title="Restore Response"
+                <v-alert
+                  v-if="alert"
+                  title="Restore response"
                   :type="alertType"
                   :text="alertText"
-                  class="mb-6"
+                  class="mb-4"
                   closable
                   @click:close="dismiss"
                   />
-                <v-form>
+                <v-form class="d-flex flex-column ga-4">
                     <v-file-input
                     v-model="file"
-                     label="Backup File"
+                     label="Backup file"
                      hint="Select file to restore recipes from"
                      persistent-hint
                      accept="application/json"
+                     prepend-icon=""
+                     prepend-inner-icon="mdi-paperclip"
                     />
                     <v-switch
                       v-model="overwrite"
-                      label="Overwrite Existing"
-                      color="deep-purple"
-                      
+                      label="Overwrite existing recipes"
                     />
                 </v-form>
             </v-card-text>
             <v-card-actions>
                 <v-spacer/>
                 <v-btn
-                  color="grey"
-                  variant="text"
                   text="Cancel"
                   @click="clearAndClose"
                 />
                 <v-btn
-                    color="indigo-darken-3"
-                    variant="text"
+                    variant="flat"
                     text="Restore"
                     :disabled="file == null"
                     @click="uploadAndRestore"
@@ -73,8 +76,8 @@
 import { mergeProps } from 'vue';
 
 const {triggerRestore} = recipeUtils();
-const {block} = defineProps({
-        block: {type: Boolean, required: false, default: false}
+const {listItem} = defineProps({
+        listItem: {type: Boolean, required: false, default: false}
 })
 
 const menu = ref(false);

@@ -1,48 +1,40 @@
 <template>
-    <v-app-bar color="primary" elevation="2" class="px-6">
-        <v-btn v-show="!mobile" icon="mdi-home" @click="navigateTo('/')"/>
-        <v-btn v-show="mobile" icon="mdi-menu" @click="drawer = !drawer" />
-        <v-app-bar-title>Local Recipes</v-app-bar-title>
-        <v-spacer/>
+    <!-- MD3 top app bar: surface colour, flat at rest, elevates when content scrolls under it -->
+    <v-app-bar scroll-behavior="elevate">
+        <template #prepend>
+            <v-app-bar-nav-icon v-if="mobile" aria-label="Open navigation" @click="drawer = !drawer" />
+            <v-tooltip v-else text="Recipes" location="bottom">
+                <template #activator="{ props }">
+                    <v-btn v-bind="props" icon="mdi-home-outline" aria-label="Recipes home" @click="navigateTo('/')" />
+                </template>
+            </v-tooltip>
+        </template>
 
-        <template #append>
-           <v-row v-show="!mobile" class="mx-4">
-                <v-btn
-                 prepend-icon="mdi-logout"
-                 text="logout"
-                 @click="logoutRedirect"
-                />
-               <recipes-backup-recipe-button class="mx-2" />
-               <recipes-restore-recipes class="mx-2" />
-           </v-row>
+        <v-app-bar-title class="text-title-large">Local Recipes</v-app-bar-title>
+
+        <!-- Desktop: up to three trailing action icons, as MD3 allows -->
+        <template v-if="!mobile" #append>
+            <recipes-backup-recipe-button />
+            <recipes-restore-recipes />
+            <v-tooltip text="Sign out" location="bottom">
+                <template #activator="{ props }">
+                    <v-btn v-bind="props" icon="mdi-logout" aria-label="Sign out" @click="logoutRedirect" />
+                </template>
+            </v-tooltip>
         </template>
     </v-app-bar>
 
-    <v-navigation-drawer v-if="mobile" v-model="drawer">
-        <v-list-item title>Local Recipes</v-list-item>
-        <v-divider/>
-        <v-list-item subtitle="Navigation"/>
-        <v-list-item>
-            <v-btn 
-             prepend-icon="mdi-home"
-             text="Recipes"
-             variant="text"
-             class="mb-4"
-             block
-             @click="navigateTo('/')"
-            />
-        </v-list-item>
-        <v-divider/>
-        <v-list-item subtitle="Actions"/>
-        <v-list-item class="mb-4">
-            <v-btn  block variant="text" prepend-icon="mdi-logout" @click="logoutRedirect">Logout</v-btn>
-        </v-list-item>
-        <v-list-item class="mb-4">
-            <recipes-backup-recipe-button :block="true" class="mx-2" />
-        </v-list-item>
-        <v-list-item class="mb-4">
-            <recipes-restore-recipes :block="true" class="mx-2" />
-        </v-list-item>
+    <!-- Mobile: modal navigation drawer; destinations and actions are list items, not buttons -->
+    <v-navigation-drawer v-if="mobile" v-model="drawer" temporary>
+        <v-list nav class="md3-selectable">
+            <v-list-subheader class="text-title-small">Local Recipes</v-list-subheader>
+            <v-list-item to="/" exact prepend-icon="mdi-home-outline" title="Recipes" />
+            <v-divider class="my-2" />
+            <v-list-subheader>Actions</v-list-subheader>
+            <recipes-backup-recipe-button list-item />
+            <recipes-restore-recipes list-item />
+            <v-list-item prepend-icon="mdi-logout" title="Sign out" @click="logoutRedirect" />
+        </v-list>
     </v-navigation-drawer>
 </template>
 

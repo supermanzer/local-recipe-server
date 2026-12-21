@@ -137,13 +137,14 @@ StepIngredient (links steps to recipe ingredients)
   - `recipes/new.vue` - Create-recipe route; thin wrapper rendering `<RecipesForm />`, with `definePageMeta({ middleware: 'auth' })`
   - `recipes/[id]-edit.vue` - Edit-recipe route; also just wraps `<RecipesForm />` with the `auth` middleware (Nuxt resolves the `[id]` param, `Form.vue` handles create vs. edit internally)
   - `login.vue` - Authentication page; after sign-in it follows the `?redirect=` query (same-site `/…` paths only, never `//host` or `/login`), else `/`
-- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue`/`ListViewItem.vue`, `StepList.vue`/`StepListItem.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`
+- `components/recipes/` - `Form.vue` (shared create/edit form), `CreateIngredients.vue`, `CreateSteps.vue`, `SearchBar.vue`, `ListView.vue` (data table using Vuetify cell slots; no custom row component), `StepList.vue`/`StepItem.vue`, `IngredientList.vue`/`IngredientListItem.vue`, `EditButton.vue`, `BackupRecipeButton.vue`, `RestoreRecipes.vue`
 - `components/navigation/NavBar.vue`
 - `composables/`
   - `recipeUtils.ts` - Recipe/ingredient API client (list, get, search, create, update, backup/restore/download, plus `convertRecipeToFormData()` which flattens an API `Recipe` back into the `RecipeCreatePayload` shape the form edits)
   - `useAuth.ts` - Token state (`useState`-backed), login/logout, localStorage persistence (`tokens` key, written only by `persistTokens()`), session validation in `initAuth()`, single-flight `refreshAccessToken()`, and `makeAuthRequest()` — the wrapper nearly every API call goes through
   - `useRecipeDraft.ts` - Saves/loads/clears an in-progress recipe form in localStorage, keyed per recipe (`recipeDraft:new` or `recipeDraft:<id>`)
 - `middleware/auth.ts` - Route middleware redirecting unauthenticated users to `/login?redirect=<path>`; applied via `definePageMeta` on `index`, `recipes/[id]`, `recipes/new` and `recipes/[id]-edit`
+- `plugins/vuetify.ts` - The design system's entry point: `SEED_COLOR` (one line re-themes the app), `DEFAULT_THEME` (`'system'`), and the component `defaults` (outlined fields, pill text buttons, flat cards...). Imports `assets/css/design-system.css` after `vuetify/styles`
 - `plugins/auth.ts` - Awaits `initAuth()` on app init so middleware sees the validated session
 - `plugins/auth-handler.ts` - Provides a plain `$api` `$fetch` instance (`nuxtApp.$api`) used for the token endpoints. It deliberately has **no** 401/403 redirect hooks, so a failed login or refresh call never navigates by itself
 - `types/recipe.types.ts` - TypeScript definitions, including the `RecipeCreatePayload`/`RecipeIngredientInput`/`RecipeStepInput`/`StepIngredientReference` shapes used by the create/edit flow
@@ -155,6 +156,12 @@ StepIngredient (links steps to recipe ingredients)
 - `refreshAccessToken()` is single-flight: concurrent callers share one in-flight `POST /token/refresh/`. It resolves to `ok`, `rejected` (refresh token missing/expired or refused with a 4xx — session cleared) or `unavailable` (network error/5xx — session kept).
 - `makeAuthRequest()` on a 401 refreshes (or reuses a refresh another request just finished) and replays the original request **once** with the same body. A final 401, a `rejected` refresh, or any 403 clears the session and navigates to `/login?redirect=<current fullPath>`. On `unavailable` it does not redirect; it throws the refresh's own error (network/5xx) instead of the stale 401.
 - Draft safety: `Form.vue` writes the form to localStorage (`useRecipeDraft`) before every create (POST) and edit (PUT) and clears it only after the server confirms the save. After a failed save it stays on the form, so a redirect to login isn't overridden; on return from login the form restores the draft. Cancel discards it.
+
+**Design system (Material Design 3 on Vuetify):** rules and the "which component for what" table are in `docs/ui-design-system.md`; the review behind them is `docs/ui-review.md`.
+- `theme/palette.ts` generates light and dark MD3 colour roles (primary/secondary/tertiary + containers, surface-container ladder, outline, inverse) from the seed. Use roles by name (`color="primary"`, `bg-surface-container-low`); never palette names (`green-darken-3`), hex or `rgba()` in components.
+- Vuetify's `surface-variant` means MD3 *inverse surface* (tooltips, snackbars); MD3's real surface-variant pair is `md-surface-variant`/`md-on-surface-variant` (use `text-md-on-surface-variant` for secondary text).
+- `assets/css/design-system.css` adds the MD3 type scale (`text-headline-large`, `text-title-large`, `text-body-medium`, ...; don't use `text-h1`...`h6`), sentence-case buttons, and `.md3-selectable` (put on a `v-list`; active items get the secondary-container fill).
+- No `sass` dependency: tokens Vuetify can't set from JS live in that plain CSS file.
 
 **API Integration:**
 - `API_BASE` environment variable passed at build time (via `docker-compose.yml`'s `nuxt.build.args`)
@@ -323,7 +330,9 @@ nuxt/                        # Frontend
 │   ├── components/           # recipes/ (Form, CreateIngredients, CreateSteps, lists, backup/restore, ...), navigation/NavBar.vue
 │   ├── composables/          # recipeUtils.ts, useAuth.ts, useRecipeDraft.ts
 │   ├── middleware/auth.ts    # Redirects unauthenticated users to /login?redirect=<path>
-│   ├── plugins/               # auth.ts (init), auth-handler.ts (plain $api, no redirect hooks)
+│   ├── plugins/               # vuetify.ts (design system: seed colour, theme, defaults), auth.ts (init), auth-handler.ts (plain $api, no redirect hooks)
+│   ├── theme/palette.ts       # MD3 colour roles generated from the seed colour
+│   ├── assets/css/design-system.css  # MD3 type scale, button case, selected state
 │   ├── types/recipe.types.ts
 │   ├── layouts/default.vue
 │   ├── nuxt.config.ts
