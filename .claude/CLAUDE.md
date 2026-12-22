@@ -10,7 +10,7 @@ Local Recipe Server is a self-hosted recipe management application using a 3-tie
 - **Database**: PostgreSQL with persistent volume
 - **Orchestration**: Docker Compose with an Nginx gateway for routing and SSL termination
 
-**Deployment:** Production runs on a DigitalOcean droplet (domain `recipes.supermanzer.io`; the old `myprivaterecipes.me` is retired; see `gateway/nginx-ssl.conf`), fronted by Let's Encrypt certs mounted from `/etc/letsencrypt`. The `k8s/` directory at the project root is a **leftover from an earlier deployment attempt** targeting a Raspberry Pi cluster running microk8s — it is not used, not maintained, and can be ignored (or removed) safely.
+**Deployment:** Production runs on a DigitalOcean droplet (domain `recipes.supermanzer.io`; the old `myprivaterecipes.me` is retired; see `gateway/nginx-ssl.conf`), fronted by Cloudflare (DNS/sub-domain routing and TLS, SSL/TLS mode **Full (strict)**); the origin presents a Cloudflare Origin CA cert mounted from `/etc/ssl/cloudflare` (`cert.pem`, `key.pem`). The `k8s/` directory at the project root is a **leftover from an earlier deployment attempt** targeting a Raspberry Pi cluster running microk8s — it is not used, not maintained, and can be ignored (or removed) safely.
 
 ## Quick Start Commands
 
@@ -305,7 +305,7 @@ Then access frontend at the exposed dev server URL. Note: This runs within the c
 
 **Gateway/Nginx:**
 - `gateway/nginx.conf` reverse-proxies `/api|admin|static` to Django and everything else to Nuxt, on port 80
-- `gateway/nginx-ssl.conf` (production) adds a port-443 server block with Let's Encrypt certs for `myprivaterecipes.me`; `gateway/nginx-ssl-dev.conf` is swapped in locally via `docker-compose.override.yml` so HTTPS/cert mounting isn't required for dev
+- `gateway/nginx-ssl.conf` (production) adds a port-443 server block for `recipes.supermanzer.io` using the Cloudflare Origin CA cert in `/etc/ssl/cloudflare`; `gateway/nginx-ssl-dev.conf` is swapped in locally via `docker-compose.override.yml` so HTTPS/cert mounting isn't required for dev
 - `gateway/nginx.dev.conf` is what the dev gateway mounts in place of `nginx.conf`: it proxies `/` to the `nuxt dev` container on `nuxt:8900` (not `nuxt:80`, which only exists in the production image) and forwards WebSocket upgrades so Vite HMR works. `docker-compose.override.yml` is gitignored, so each checkout must mount `./gateway/nginx.dev.conf:/etc/nginx/conf.d/default.conf` there itself
 
 ## Testing Approach
@@ -365,7 +365,7 @@ nuxt/                        # Frontend
 
 gateway/                      # Reverse-proxy/SSL termination in front of nuxt + django2
 ├── nginx.conf                # Port 80, routes /api|admin|static → django2, else → nuxt
-├── nginx-ssl.conf             # Production HTTPS (Let's Encrypt, myprivaterecipes.me)
+├── nginx-ssl.conf             # Production HTTPS (Cloudflare Origin CA cert, recipes.supermanzer.io)
 └── nginx-ssl-dev.conf         # Local dev substitute (no cert mounting required)
 
 k8s/                          # LEGACY — Raspberry Pi/microk8s deployment attempt, superseded, unmaintained
