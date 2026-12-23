@@ -8,7 +8,10 @@
         <!-- Plain header row: no hero image (#13), the recipe has no image field -->
         <div class="d-flex align-center justify-space-between ga-4">
             <h1 class="text-headline-large">{{ recipe.name }}</h1>
-            <RecipesEditButton />
+            <div class="d-flex ga-1">
+                <RecipesEditButton />
+                <RecipesDeleteButton :recipe-id="recipe.id" :recipe-name="recipe.name" />
+            </div>
         </div>
         <v-card-text class="px-0 pt-6">
             <v-row>

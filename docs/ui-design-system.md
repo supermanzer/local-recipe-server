@@ -110,6 +110,16 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 | Destructive icon action | add `color="error"` |
 | A small set of related variants of one action (Copy all / Copy missing) | Menu button: `v-menu` whose activator is a `v-btn variant="tonal"` with a leading icon and `append-icon="mdi-menu-down"`; items are `v-list-item` with `prepend-icon`. In tight spaces (a side sheet header) the activator is an icon button with `aria-label` and a tooltip (`RecipesCopyIngredientsMenu compact`) |
 
+### Confirming a destructive action
+
+Deleting a recipe (`RecipesDeleteButton`, detail page only) is permanent, so it is confirmed in a `v-dialog` (`max-width="480"`):
+
+- **Trigger:** an icon button with `color="error"`, `aria-label` and a tooltip, beside the other header actions.
+- **Title** asks ("Delete recipe?"); **body** names the thing and says it can't be undone.
+- **Actions**, right-aligned, dismissive first: a text "Cancel" and a `variant="flat" color="error"` "Delete".
+- While the request runs the confirm button shows `loading` and the dialog is `persistent`. A failure stays in the dialog as a `v-alert type="error"`.
+- Success is a snackbar on the page the user lands on (the recipe list), since the deleted thing's page is gone.
+
 ### Navigation
 
 - **Top app bar** (`NavBar.vue`): title links home; `scroll-behavior="elevate"`.
