@@ -25,6 +25,9 @@
             aria-label="New recipe"
             to="/recipes/new"
         />
+
+        <!-- Lives here, not on the detail page, which is gone by the time it shows -->
+        <v-snackbar v-model="showDeleted">{{ deletedMessage }}</v-snackbar>
     </div>
 </template>
 
@@ -46,6 +49,12 @@ const recipes = ref<Recipe[]>([]);
 // Shared with the recipe detail page ("Copy missing ingredients"); survives client-side navigation
 const ingredientSelection = useIngredientSelection()
 const filtering = ref(false)
+
+// Set by the detail page's delete button; read once, so it doesn't reappear on a later visit
+const deletedName = useState<string | null>('recipes.deletedName', () => null)
+const deletedMessage = deletedName.value ? `Deleted “${deletedName.value}”` : ''
+const showDeleted = ref(Boolean(deletedMessage))
+deletedName.value = null
 
 const {data, error} = await useAsyncData('recipes',() => getRecipes());
 

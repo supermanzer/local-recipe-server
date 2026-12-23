@@ -135,6 +135,11 @@ export const recipeUtils = () => {
         return response
     }
 
+    /** Permanently deletes a recipe. The API answers 204 with no body. */
+    const deleteRecipe = async (recipeId: number): Promise<void> => {
+        await makeAuthRequest(`/recipes/${recipeId}/`, "DELETE")
+    }
+
     return {
         getRecipes,
         getRecipe,
@@ -146,6 +151,7 @@ export const recipeUtils = () => {
         convertRecipeToFormData,
         createRecipe,
         updateRecipe,
+        deleteRecipe,
         goToRecipe
     }
 }
