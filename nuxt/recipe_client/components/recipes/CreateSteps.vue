@@ -10,7 +10,7 @@
                 @update:step="updateStep(index, $event)"
                 @delete="removeStep(index)"
             />
-            <p v-if="!modelValue.length" class="text-body-medium text-md-on-surface-variant">
+            <p v-if="!modelValue.length" class="text-body-large text-md-on-surface-variant">
                 No steps yet.
             </p>
         </v-card-text>

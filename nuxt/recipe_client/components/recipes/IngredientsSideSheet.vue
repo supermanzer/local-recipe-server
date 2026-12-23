@@ -32,7 +32,7 @@
             class="md3-side-sheet__panel bg-surface-container-low"
             :inert="!open"
         >
-            <div class="d-flex align-center justify-space-between ga-2 pa-4 pb-2">
+            <div class="d-flex align-center justify-space-between ga-2 ps-4 pe-2 pt-4 pb-2">
                 <h2 class="text-title-large">{{ title }}</h2>
                 <slot name="actions" />
             </div>

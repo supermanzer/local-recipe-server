@@ -10,7 +10,6 @@
                         v-bind="delProps"
                         icon="mdi-delete-outline"
                         color="error"
-                        density="comfortable"
                         :aria-label="`Remove step ${step.order}`"
                         @click="$emit('delete')"
                     />

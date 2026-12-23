@@ -3,7 +3,7 @@
         <v-card color="surface-container-low" width="100%" max-width="400" class="pa-2">
             <v-card-item>
                 <h1 class="text-headline-small">Sign in</h1>
-                <p class="text-body-medium text-md-on-surface-variant">to Local Recipes</p>
+                <p class="text-body-large text-md-on-surface-variant">to Local Recipes</p>
             </v-card-item>
             <v-card-text>
                 <v-form class="d-flex flex-column ga-4" @submit.prevent="handeLogin">
@@ -27,7 +27,7 @@
                     </v-btn>
                 </v-form>
             </v-card-text>
-            <v-card-text class="pt-0 text-body-small text-md-on-surface-variant">
+            <v-card-text class="pt-0 text-body-medium text-md-on-surface-variant">
                 Accounts are managed by the system administrator.
             </v-card-text>
         </v-card>
