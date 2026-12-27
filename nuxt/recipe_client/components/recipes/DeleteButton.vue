@@ -17,7 +17,7 @@
         <v-card>
             <v-card-title class="text-headline-small text-wrap">Delete recipe?</v-card-title>
             <v-card-text>
-                <p class="text-body-medium">
+                <p class="text-body-large">
                     “{{ recipeName }}” and its steps will be permanently deleted. This can't be undone.
                 </p>
                 <v-alert v-if="errorMessage" type="error" class="mt-4">{{ errorMessage }}</v-alert>

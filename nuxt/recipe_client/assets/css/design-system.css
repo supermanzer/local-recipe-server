@@ -5,6 +5,14 @@
  * See docs/ui-design-system.md.
  */
 
+/* ---------- Font: the device's own sans-serif ----------
+ * Vuetify asks for Roboto, which is not loaded. No web font on purpose: the app is self-hosted. */
+html,
+body,
+.v-application {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
 /* ---------- Type scale (MD3 roles; Vuetify 3 only ships the MD2 text-h1… classes) ----------
  * Names match the MD3 roles and Vuetify 4's class names, so a later upgrade keeps them working. */
 .text-display-large   { font-size: 3.5625rem; line-height: 4rem;    font-weight: 400; letter-spacing: -0.015625rem; }
@@ -17,11 +25,30 @@
 .text-title-medium    { font-size: 1rem;      line-height: 1.5rem;  font-weight: 500; letter-spacing: 0.009375rem; }
 .text-title-small     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 500; letter-spacing: 0.00625rem; }
 .text-body-large      { font-size: 1rem;      line-height: 1.5rem;  font-weight: 400; letter-spacing: 0.03125rem; }
-.text-body-medium     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 400; letter-spacing: 0.015625rem; }
-.text-body-small      { font-size: 0.75rem;   line-height: 1rem;    font-weight: 400; letter-spacing: 0.025rem; }
+.text-body-medium     { font-size: 0.875rem;  line-height: 1.3125rem; font-weight: 400; letter-spacing: 0.015625rem; }
+.text-body-small      { font-size: 0.75rem;   line-height: 1.125rem; font-weight: 400; letter-spacing: 0.025rem; }
 .text-label-large     { font-size: 0.875rem;  line-height: 1.25rem; font-weight: 500; letter-spacing: 0.00625rem; }
 .text-label-medium    { font-size: 0.75rem;   line-height: 1rem;    font-weight: 500; letter-spacing: 0.03125rem; }
-.text-label-small     { font-size: 0.6875rem; line-height: 1rem;    font-weight: 500; letter-spacing: 0.03125rem; }
+.text-label-small     { font-size: 0.75rem;   line-height: 1rem;    font-weight: 500; letter-spacing: 0.03125rem; }
+
+/* Running text inside cards, dialogs and empty states is body-large (Vuetify: 14px) */
+.v-card-text.v-card-text,
+.v-empty-state__text.v-empty-state__text {
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+/* Long recipe names wrap instead of overflowing at 320px or 200% zoom */
+h1, h2, .v-list-item-title {
+    overflow-wrap: anywhere;
+}
+/* Vuetify sizes these in px, which ignores the browser's text-size setting */
+.v-field.v-field {
+    font-size: 1rem;
+}
+.v-messages.v-messages {
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
 
 /* ---------- Buttons: MD3 labels are sentence case (label-large), not MD2 upper case ----------
  * Doubled class: VBtn.css is auto-imported with the component and may load after this file. */
@@ -30,16 +57,92 @@
     letter-spacing: 0.00625rem;
     text-indent: 0;
 }
+/* Touch target: at least 44px, whatever the size or density */
+.v-btn.v-btn.v-btn.v-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+}
+/* Disabled: clearly dimmed but still legible (Vuetify: 26%, which nearly vanishes on sand) */
+.v-btn.v-btn--disabled {
+    opacity: var(--v-disabled-opacity);
+}
+.v-btn.v-btn--disabled.v-btn--variant-flat {
+    opacity: 1;
+    color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+}
+/* 24px (the WCAG 2.2 minimum) is what fits inside a chip */
+.v-chip .v-chip__close.v-chip__close {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    max-height: none;
+    justify-content: center;
+}
+
+/* ---------- Keyboard focus ----------
+ * currentColor is each control's on-colour, so the ring has text-level contrast on any fill.
+ * Inset, so scrolling lists and the side sheet can't clip it. Text fields show focus with
+ * their own 2px primary outline. Doubled classes beat Vuetify's outline: none. */
+.v-btn.v-btn:focus-visible,
+.v-list.v-list:focus-visible,
+.v-list-item.v-list-item:focus-visible,
+.v-chip.v-chip:focus-visible,
+.v-chip .v-chip__close.v-chip__close:focus-visible,
+.v-data-table .v-table__wrapper > table > thead > tr > th:focus-visible,
+.v-selection-control--focus-visible .v-selection-control__input,
+.md3-side-sheet__tab:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -3px;
+}
+
+/* ---------- Text fields ----------
+ * Idle outline: the outline role at full strength (Vuetify: 38% of the text colour, under 3:1). */
+.v-field:not(.v-field--focused):not(.v-field--error) .v-field__outline.v-field__outline {
+    --v-field-border-opacity: 1;
+    color: rgb(var(--v-theme-outline));
+}
+@media (hover: hover) {
+    .v-field:hover:not(.v-field--focused):not(.v-field--error) .v-field__outline.v-field__outline {
+        color: rgb(var(--v-theme-on-surface));
+    }
+}
+/* The floating label sits inside the outline element, but is text: keep it the text colour */
+.v-field:not(.v-field--focused):not(.v-field--error) .v-field__outline .v-label.v-field-label {
+    color: rgb(var(--v-theme-on-surface));
+}
+/* Chips of a multi-select wrap on narrow screens instead of cutting their text off */
+.v-field .v-autocomplete__selection.v-autocomplete__selection,
+.v-field .v-combobox__selection.v-combobox__selection {
+    height: auto;
+}
+.v-field .v-chip.v-chip {
+    height: auto;
+    min-height: var(--v-chip-height);
+    white-space: normal;
+}
+/* Placeholders are text to read, not a disabled control */
+.v-field .v-field__input::placeholder,
+.v-field .v-field__input input::placeholder {
+    opacity: var(--v-medium-emphasis-opacity);
+}
 
 /* ---------- Selected state: MD3 "active indicator" ----------
- * Put .md3-selectable on a v-list; its active items get the secondary-container fill
- * (navigation drawer destinations, the selected recipe step, highlighted ingredients). */
-.md3-selectable .v-list-item--active {
-    background-color: rgb(var(--v-theme-secondary-container));
-    color: rgb(var(--v-theme-on-secondary-container));
+ * Put .md3-selectable on a v-list; its active items get the solid secondary fill
+ * (navigation drawer destinations, the selected recipe step, highlighted ingredients).
+ * Not secondary-container, as MD3 has it: a pale fill can't reach 3:1 against sand.
+ * The bold title keeps the state readable without colour. Menus do the same.
+ * !important: Vuetify puts .text-primary (itself !important) on the active items of a select. */
+.md3-selectable .v-list-item--active,
+.v-overlay.v-menu .v-list-item--active {
+    background-color: rgb(var(--v-theme-secondary));
+    color: rgb(var(--v-theme-on-secondary)) !important;
 }
-.md3-selectable .v-list-item--active > .v-list-item__overlay {
+.md3-selectable .v-list-item--active > .v-list-item__overlay.v-list-item__overlay,
+.v-overlay.v-menu .v-list-item--active > .v-list-item__overlay.v-list-item__overlay {
     opacity: 0;
+}
+.md3-selectable .v-list-item--active .v-list-item-title.v-list-item-title,
+.v-overlay.v-menu .v-list-item--active .v-list-item-title.v-list-item-title {
+    font-weight: 700;
 }
 
 /* ---------- Dividers and outlines use the outline-variant role ---------- */
@@ -123,7 +226,7 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    width: 40px;
+    width: 44px; /* touch target; the page reserves pe-12 for it */
     padding: 16px 0;
     border: 0;
     border-radius: 16px 0 0 16px; /* rounded on the outer corners only; flush with the sheet */
@@ -151,10 +254,6 @@
 .md3-side-sheet__tab:hover::before { opacity: 0.08; }
 .md3-side-sheet__tab:focus-visible::before,
 .md3-side-sheet__tab:active::before { opacity: 0.1; }
-.md3-side-sheet__tab:focus-visible {
-    outline: 3px solid rgb(var(--v-theme-secondary));
-    outline-offset: -3px;
-}
 @media (prefers-reduced-motion: reduce) {
     .md3-side-sheet { transition: none; }
 }

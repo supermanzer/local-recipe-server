@@ -1,14 +1,19 @@
 /**
- * Material Design 3 colour schemes generated from a single seed colour.
+ * Material Design 3 colour schemes: accents from one seed colour, surfaces from a neutral hue.
  *
  * MD3 builds every colour role from *tonal palettes*: one hue + one chroma, sampled at
  * fixed tones (0 = black … 100 = white). MD3's "tone" is CIE L* (perceived lightness),
- * so a role at tone 40 has roughly the same contrast against tone 100 whatever the hue.
+ * so a role at tone 35 has roughly the same contrast against tone 100 whatever the hue.
  * Official MD3 tooling uses the HCT colour space; this is a dependency-free approximation
  * in CIE LCh(ab), which shares the same lightness axis. Tones are exact, chroma is
  * reduced where needed to stay inside sRGB.
  *
- * Do not edit roles here to change the look: change SEED_COLOR in plugins/vuetify.ts.
+ * Unlike baseline MD3, the neutrals do NOT take the seed's hue: a green seed would turn the
+ * surfaces green-grey. The light surfaces use their own sand hue, the dark ones a green-grey.
+ *
+ * To change the look, don't edit roles here. In plugins/vuetify.ts, change SEED_COLOR for the
+ * accents, and pass buildThemes a second argument (a CIE LCh hue) for the light surfaces.
+ * The tones are chosen for WCAG 2.2 AA on sand; re-check contrast after changing either.
  */
 import type { ThemeDefinition } from 'vuetify'
 
@@ -92,8 +97,13 @@ function tonalPalette(hue: number, chroma: number) {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
+/** CIE LCh hue of the light surfaces: sandy beige. */
+const SAND_HUE = 88
+/** CIE LCh hue of the dark surfaces and of the inverse surface: green-grey, never brown. */
+const DARK_NEUTRAL_HUE = 150
+
 /**
- * Light and dark Vuetify themes with the MD3 colour roles.
+ * Light (sand) and dark Vuetify themes with the MD3 colour roles.
  *
  * Naming where Vuetify and MD3 disagree:
  * - Vuetify's `surface-variant` / `on-surface-variant` paint tooltips, snackbars and badges,
@@ -102,78 +112,96 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
  *   `md-on-surface-variant`. Use `md-on-surface-variant` for secondary text and icons.
  * - `surface-light` (Vuetify's default toolbar fill) maps to surface-container-high.
  */
-export function buildThemes(seed: string): { light: ThemeDefinition, dark: ThemeDefinition } {
+export function buildThemes(seed: string, neutralHue = SAND_HUE): { light: ThemeDefinition, dark: ThemeDefinition } {
     const { c, h } = hexToLch(seed)
 
-    const primary = tonalPalette(h, clamp(c, 36, 64))
-    const secondary = tonalPalette(h, 16)
-    const tertiary = tonalPalette((h + 60) % 360, 32)
-    const neutral = tonalPalette(h, 4)
-    // Dark surfaces carry a little more of the seed hue so they read warm, not grey
-    const neutralDark = tonalPalette(h, 6)
-    const neutralVariant = tonalPalette(h, 10)
+    const primary = tonalPalette(h, clamp(c, 28, 64))
+    const secondary = tonalPalette(h, 18)
+    const ochre = tonalPalette(75, 48)
+    const sand = tonalPalette(neutralHue, 16)
+    const greenGrey = tonalPalette(DARK_NEUTRAL_HUE, 5)
+    // Text and outlines: only a trace of hue, so black reads as black and grey never as brown
+    const ink = tonalPalette(neutralHue, 2)
+    const sandVariant = tonalPalette(neutralHue, 6)
     const error = tonalPalette(30, 70)
     // Status colours Vuetify alerts and icons use, kept at the same tones as the roles.
     const success = tonalPalette(140, 44)
-    const warning = tonalPalette(75, 56)
+    const warning = tonalPalette(55, 64)
     const info = tonalPalette(250, 40)
 
-    /** Accent role + on-role + container + on-container, MD3 tone mapping per scheme */
-    const accent = (name: string, p: (t: number) => string, dark: boolean) => ({
-        [name]: p(dark ? 80 : 40),
-        [`on-${name}`]: p(dark ? 20 : 100),
-        [`${name}-container`]: p(dark ? 30 : 90),
-        [`on-${name}-container`]: p(dark ? 90 : 10),
-    })
-
     const scheme = (dark: boolean): ThemeDefinition => {
-        const n = dark ? neutralDark : neutral
-        const onSurface = n(dark ? 90 : 10)
-        // Dark ladder is lifted above the MD3 baseline (surface 6) to surface 10, because tone 6
-        // read as near-black in review. Containers step up from it to 24.
+        const n = dark ? greenGrey : sand
+        const variant = dark ? greenGrey : sandVariant
+        const onSurface = dark ? greenGrey(95) : ink(6)
+        const black = ink(6)
+
+        /** Accent role + on-role + container + on-container. Tone 35 (MD3 baseline: 40) in light,
+         * because these also have to pass as text on sand, which is darker than MD3's tone 98. */
+        const accent = (name: string, p: (t: number) => string, lightTone = 35) => ({
+            [name]: p(dark ? 80 : lightTone),
+            [`on-${name}`]: p(dark ? 15 : 100),
+            [`${name}-container`]: p(dark ? 32 : 82),
+            [`on-${name}-container`]: p(dark ? 92 : 10),
+        })
+
+        // Light: sand at tone 92, cards one step deeper. Dark: lifted well above the MD3
+        // baseline (surface 6), which read as near-black in review.
         const containers = {
-            'surface-container-lowest': n(dark ? 8 : 100),
-            'surface-container-low': n(dark ? 13 : 96),
-            'surface-container': n(dark ? 15 : 94),
-            'surface-container-high': n(dark ? 19 : 92),
-            'surface-container-highest': n(dark ? 24 : 90),
-            'surface-dim': n(dark ? 8 : 87),
-            'surface-bright': n(dark ? 28 : 98),
+            'surface-container-lowest': n(dark ? 10 : 96),
+            'surface-container-low': n(dark ? 18 : 89),
+            'surface-container': n(dark ? 20 : 88),
+            'surface-container-high': n(dark ? 23 : 87),
+            'surface-container-highest': n(dark ? 27 : 85),
+            'surface-dim': n(dark ? 10 : 83),
+            'surface-bright': n(dark ? 32 : 96),
         }
         // Every surface level carries on-surface text, not Vuetify's computed black/white
         const onContainers = Object.fromEntries(Object.keys(containers).map(k => [`on-${k}`, onSurface]))
+        const inverseSurface = greenGrey(dark ? 90 : 20)
+        const inverseOnSurface = greenGrey(dark ? 15 : 95)
 
         return {
             dark,
             colors: {
-                background: n(dark ? 10 : 98),
+                background: n(dark ? 14 : 92),
                 'on-background': onSurface,
-                surface: n(dark ? 10 : 98),
+                surface: n(dark ? 14 : 92),
                 'on-surface': onSurface,
                 ...containers,
                 ...onContainers,
                 'surface-light': containers['surface-container-high'],
                 'on-surface-light': onSurface,
                 // Vuetify's "surface-variant" = MD3 inverse surface (tooltips, snackbars)
-                'surface-variant': n(dark ? 90 : 20),
-                'on-surface-variant': n(dark ? 20 : 95),
-                'inverse-surface': n(dark ? 90 : 20),
-                'inverse-on-surface': n(dark ? 20 : 95),
-                'inverse-primary': primary(dark ? 40 : 80),
-                'md-surface-variant': neutralVariant(dark ? 30 : 90),
-                'md-on-surface-variant': neutralVariant(dark ? 80 : 30),
-                outline: neutralVariant(dark ? 60 : 50),
-                'outline-variant': neutralVariant(dark ? 30 : 80),
-                ...accent('primary', primary, dark),
-                ...accent('secondary', secondary, dark),
-                ...accent('tertiary', tertiary, dark),
-                ...accent('error', error, dark),
-                success: success(dark ? 80 : 40),
-                'on-success': success(dark ? 20 : 100),
-                warning: warning(dark ? 80 : 40),
-                'on-warning': warning(dark ? 20 : 100),
-                info: info(dark ? 80 : 40),
-                'on-info': info(dark ? 20 : 100),
+                'surface-variant': inverseSurface,
+                'on-surface-variant': inverseOnSurface,
+                'inverse-surface': inverseSurface,
+                'inverse-on-surface': inverseOnSurface,
+                'inverse-primary': primary(dark ? 35 : 80),
+                'md-surface-variant': variant(dark ? 32 : 84),
+                'md-on-surface-variant': variant(dark ? 82 : 26),
+                outline: variant(dark ? 64 : 45),
+                'outline-variant': variant(dark ? 36 : 74),
+                ...accent('primary', primary),
+                ...accent('secondary', secondary),
+                // Ochre is only ochre when light: at the accent tones above it turns brown.
+                // So it is a light fill with black text in both schemes, never a text colour.
+                tertiary: ochre(dark ? 80 : 68),
+                'on-tertiary': black,
+                'tertiary-container': ochre(dark ? 68 : 80),
+                'on-tertiary-container': black,
+                ...accent('error', error, 34), // one step darker: it is also text on a red-tinted alert
+                success: success(dark ? 80 : 35),
+                'on-success': success(dark ? 15 : 100),
+                warning: warning(dark ? 80 : 36),
+                'on-warning': dark ? black : '#FFFFFF',
+                info: info(dark ? 80 : 35),
+                'on-info': info(dark ? 15 : 100),
+            },
+            // Vuetify dims text with these; its defaults (0.87 / 0.6) turn black text grey
+            variables: {
+                'high-emphasis-opacity': 1,
+                'medium-emphasis-opacity': 0.8,
+                'disabled-opacity': 0.5,
             },
         }
     }

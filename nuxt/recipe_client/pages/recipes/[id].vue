@@ -32,8 +32,8 @@
                         />
                     </v-card>
                 </v-col>
-                <!-- Below md, keep step text clear of the side sheet's 40px tab -->
-                <v-col cols="12" md="8" :class="{ 'pe-10': !mdAndUp }">
+                <!-- Below md, keep step text clear of the side sheet's 44px tab -->
+                <v-col cols="12" md="8" :class="{ 'pe-12': !mdAndUp }">
                     <RecipesStepList
                         :steps="recipe.recipe_steps"
                         @step-selected="onStepSelected"

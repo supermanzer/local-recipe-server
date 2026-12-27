@@ -16,7 +16,7 @@
                         </v-avatar>
                     </template>
                     <v-list-item-title class="text-title-medium">Step {{ step.order }}</v-list-item-title>
-                    <p class="text-body-medium text-pre-wrap">{{ step.step }}</p>
+                    <p class="text-body-large text-pre-wrap">{{ step.step }}</p>
                 </v-list-item>
                 <v-divider v-if="idx < steps.length - 1" inset />
             </template>

@@ -86,3 +86,20 @@ No. Every item fits inside Vuetify 3.11.2 with no new dependency:
 - Theme `defaultTheme` accepts `'system'`.
 
 Proceeding to phase 2: `docs/ui-design-system.md`, `plugins/vuetify.ts`.
+
+## 4. Later change: sand and forest palette, and accessibility
+
+The terracotta seed and its dark-brown dark theme were replaced after the owner's review (too dark, unpleasant brown). The app now always opens in the light theme: sandy beige surfaces, forest-green accents, black text. The dark theme is still defined, in green-grey. Details and rules: `docs/ui-design-system.md`.
+
+### Accessibility
+
+Reviewed against WCAG 2.2 AA, by computing every role pair in both themes and by measuring the rendered pages. Fixed:
+
+- **Contrast lost to opacity.** Vuetify drew field outlines at 38% and labels at 60% of the text colour, so roles that passed on paper failed on screen.
+- **Selected state.** A pale container fill was barely visible next to its neighbours. It is now a solid green fill with a bold title.
+- **Text size.** Steps, dialog text and hints are 16 px (were 14), and nothing is below 12 px.
+- **Font.** Roboto was named but never loaded; the system sans-serif is now set explicitly.
+- **Targets.** The Copy button, pagination, step-delete button and side-sheet tab were under 44 px.
+- **Focus.** Controls showed only a faint tint or ring; they now have a 3 px ring.
+
+Known gaps: at 320 px wide the "Step #" field label in the edit form is shortened to "Step…" (the heading above it gives the number), the selected step is not announced to screen readers, and the pages set no document title or language.

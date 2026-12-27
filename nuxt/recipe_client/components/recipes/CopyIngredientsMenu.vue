@@ -48,7 +48,7 @@
         <v-card>
             <v-card-title class="text-headline-small">Couldn't copy</v-card-title>
             <v-card-text>
-                <p class="text-body-medium mb-4">{{ failure.reason }} Select the list below and copy it yourself.</p>
+                <p class="text-body-large mb-4">{{ failure.reason }} Select the list below and copy it yourself.</p>
                 <v-textarea
                     :model-value="failure.text"
                     label="Ingredients"

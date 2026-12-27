@@ -11,32 +11,40 @@ The UI is Material Design 3 expressed through Vuetify components. Everything bel
 
 ## Taste calls (the owner's to change)
 
-- **Seed colour: `#A0522D` (terracotta / sienna).** A warm, food-adjacent hue. The generator derives a terracotta primary, a muted clay secondary, an olive-herb tertiary (hue + 60°) and warm off-white neutrals. To re-theme, change `SEED_COLOR` in `plugins/vuetify.ts`. All role pairs were checked for WCAG AA contrast with this seed and with green, blue and yellow seeds.
-- **Default theme: `'system'`.** Light or dark follows the device. Set `DEFAULT_THEME` to `'light'` or `'dark'` to force one. Both schemes are always generated.
-- **Dark surfaces are lifted above the MD3 baseline.** Surface is tone 10 (MD3 uses 6), and the container ladder steps up to 24. Dark neutrals use a little more of the seed's hue (chroma 6 instead of 4), so they read warm brown-grey rather than near-black. This came from the owner's review ("the dark client is too dark"). The light scheme is the MD3 baseline.
+- **Sand and forest.** Sandy beige surfaces, forest-green accents, black text. This came from the owner's review: the dark brown look was too dark and unpleasant, so nothing chocolate-brown may appear in either theme.
+- **Seed colour: `#2E5E3A` (forest green).** It drives the accents: primary, and a more muted secondary of the same hue. To re-colour them, change `SEED_COLOR` in `plugins/vuetify.ts`.
+- **Surfaces have their own hue.** Baseline MD3 tints the neutrals with the seed, which would turn the sand green-grey. `buildThemes(seed, neutralHue)` takes a separate CIE LCh hue for the light surfaces (default 88, chroma 16). Dark surfaces, and the inverse surface of both themes, use a green-grey (hue 150, chroma 5).
+- **Tertiary is a light ochre with black text.** Ochre dark enough to be text on sand is brown, so tertiary is a fill only, never a text colour.
+- **Default theme: `'light'`** (sand), whatever the device setting. Set `DEFAULT_THEME` to `'dark'` or `'system'` to change that. Both schemes are always generated.
+- **Dark surfaces are lifted above the MD3 baseline.** Surface is tone 14 (MD3 uses 6), and the container ladder steps up to 27.
+
+After changing a seed, hue or tone, re-check contrast (see "Accessibility rules").
 
 ## Colour roles
 
-Colours are generated from the seed as MD3 tonal palettes. Tone is CIE L*, the same lightness axis MD3's HCT space uses. Use roles by name (`color="primary"`, `bg-surface-container-low`, `text-error`), never palette names like `green-darken-3`, hex values or `rgba()`.
+Colours are generated as MD3 tonal palettes: accents from the seed, surfaces from the neutral hue. Tone is CIE L*, the same lightness axis MD3's HCT space uses. Use roles by name (`color="primary"`, `bg-surface-container-low`, `text-error`), never palette names like `green-darken-3`, hex values or `rgba()`.
 
 | Role | Light tone / dark tone | Use for |
 |---|---|---|
-| `primary` / `on-primary` | 40 / 80 | Filled buttons, active controls, links, focused fields |
-| `primary-container` / `on-primary-container` | 90 / 30 | FAB, prominent but not urgent fills |
-| `secondary-container` / `on-secondary-container` | 90 / 30 | Selected state: active nav item, selected step, highlighted ingredient; tonal buttons |
-| `tertiary`, `tertiary-container` | 40 / 80, 90 / 30 | Accents that should not read as "primary action" (reserved; not used yet) |
-| `error`, `error-container` | 40 / 80, 90 / 30 | Destructive actions and error messages |
-| `surface` / `on-surface` | 98 / 10 | Page background and default text (`background` is the same value) |
-| `surface-container-lowest`, `-low`, (plain), `-high`, `-highest` | 100, 96, 94, 92, 90 / 8, 13, 15, 19, 24 | Card and section fills, low to high emphasis; `surface-container` is also the menu surface |
-| `surface-dim` / `surface-bright` | 87 / 8, 98 / 28 | Reserved |
-| `md-on-surface-variant` | 30 / 80 | Secondary text, idle icons |
-| `outline` / `outline-variant` | 50 / 60, 80 / 30 | Field outlines / dividers, outlined cards |
+| `primary` / `on-primary` | 35 / 80 | Filled buttons, FAB, active controls, links, focused fields |
+| `primary-container` / `on-primary-container` | 82 / 32 | Prominent but not urgent fills (not used yet) |
+| `secondary` / `on-secondary` | 35 / 80 | Selected state: active nav item, selected step, highlighted ingredient, chosen menu item |
+| `secondary-container` / `on-secondary-container` | 82 / 32 | Step-number avatars, the side sheet's tab |
+| `tertiary`, `tertiary-container` | 68 / 80, 80 / 68 | Ochre fill with black text, for accents that should not read as "primary action" (reserved; not used yet) |
+| `error`, `error-container` | 34 / 80, 82 / 32 | Destructive actions and error messages |
+| `surface` / `on-surface` | 92 / 14, text 6 / 95 | Page background and default text (`background` is the same value) |
+| `surface-container-lowest`, `-low`, (plain), `-high`, `-highest` | 96, 89, 88, 87, 85 / 10, 18, 20, 23, 27 | Card and section fills, low to high emphasis; `surface-container` is also the menu surface |
+| `surface-dim` / `surface-bright` | 83 / 10, 96 / 32 | Reserved |
+| `md-on-surface-variant` | 26 / 82 | Secondary text, idle icons |
+| `outline` / `outline-variant` | 45 / 64, 74 / 36 | Field outlines / dividers, outlined cards. `outline-variant` is decorative: nothing interactive may rely on it |
 | `surface-variant` / `on-surface-variant` (**Vuetify names**) | MD3 inverse surface | Tooltips, snackbars (Vuetify paints these with `surface-variant`) |
-| `success`, `warning`, `info` | 40 / 80 | Alert and status icons only |
+| `success`, `warning`, `info` | 35 (`warning` 36) / 80 | Alert and status icons only |
 
 **Naming trap:** Vuetify uses `surface-variant` for its *inverse* surface. MD3's surface-variant pair is therefore exposed as `md-surface-variant` / `md-on-surface-variant`. For "secondary text", use `text-md-on-surface-variant`.
 
 ## Typography
+
+The font is the device's own sans-serif (`system-ui` stack, set in `design-system.css`). No web font is loaded, because the app is self-hosted and private.
 
 Vuetify 3.11 ships only the MD2 classes (`text-h1` …). `design-system.css` adds the MD3 roles, using the class names Vuetify 4 adopts:
 
@@ -46,8 +54,11 @@ Vuetify 3.11 ships only the MD2 classes (`text-h1` …). `design-system.css` add
 | Headline small, 24/32 | `text-headline-small` | Dialog titles |
 | Title large, 22/28 | `text-title-large` | Card / section titles ("Ingredients", "Steps") |
 | Title medium, 16/24 medium | `text-title-medium` | List item titles, subheaders |
-| Body large / medium, 16 / 14 | `text-body-large`, `text-body-medium` | Running text, step instructions |
+| Body large, 16/24 | `text-body-large` | Running text: step instructions, ingredients, dialog text (the default in cards) |
+| Body medium, 14/21 | `text-body-medium` | Dense secondary UI only: table cells, captions |
 | Label large, 14 medium | (automatic on buttons) | Button labels: sentence case, never upper case |
+
+Nothing is smaller than 12 px, and every font size is in `rem`, so the browser's text-size setting works.
 
 Do not use `text-h1`…`text-h6` in new code. Display roles are available but unused: this app has no hero marketing text.
 
@@ -81,7 +92,7 @@ MD3 expresses hierarchy with tonal surfaces, not shadows. Cards are `variant="fl
 | Component | Default | Why |
 |---|---|---|
 | `VBtn` | `variant="text"`, `color="primary"`, `rounded="pill"` | The safest button is the lowest-emphasis one; promote it explicitly |
-| `VFab` | `color="primary-container"`, `rounded="lg"` | MD3 FAB |
+| `VFab` | `color="primary"`, `rounded="lg"` | A pale container fill hardly shows on sand |
 | `VAppBar` | `color="surface"`; nested `VBtn` colour cleared | MD3 top app bar: icons are neutral, not primary |
 | `VNavigationDrawer` | `color="surface-container-low"`; nested `VList` `bg-color="transparent"` | MD3 modal drawer surface shows through its list |
 | `VCard` | `variant="flat"`, `rounded="lg"` | Tonal surfaces, no shadow |
@@ -134,7 +145,7 @@ Used on the recipe detail page below `md` (960 px) for the ingredients, once the
 - **No scrim, on purpose.** The sheet is a reference beside the steps, not a task. With a scrim, tapping a step would only close the sheet; without one, tapping a step number still selects it and highlights its ingredients in the open sheet. Width is `min(280px, 100vw - 128px)`, so at least 128 px of steps (including the step numbers) stay uncovered.
 - **The tab is not a `v-btn`.** It is a native `<button>` styled as a tab: `secondary-container` fill, 16 px radius on the outer corners only, an icon (`mdi-format-list-bulleted`) and the vertical label. It still has the MD3 state layer, ripple and a focus ring.
 - **Accessibility:** the tab's visible label is its name; it carries `aria-expanded` and `aria-controls` (the panel id). Enter/Space toggle (native button). Escape anywhere in the sheet collapses it and returns focus to the tab. The collapsed panel is `inert`, so off-screen content can't take focus.
-- **Visibility:** the page shows the sheet only when it is useful (here: `!mdAndUp` and the inline card not intersecting, via VueUse `useIntersectionObserver` with the app bar height as a negative top `rootMargin`). When it goes away, it is collapsed, so it never reappears already open. Content beside the tab reserves its width (`pe-10` on the steps column below `md`).
+- **Visibility:** the page shows the sheet only when it is useful (here: `!mdAndUp` and the inline card not intersecting, via VueUse `useIntersectionObserver` with the app bar height as a negative top `rootMargin`). When it goes away, it is collapsed, so it never reappears already open. The tab is 44 px wide. Content beside it reserves its width (`pe-12` on the steps column below `md`).
 - Reuse the same content component inside it (here `RecipesIngredientList`), so state such as step highlighting shows in both places. Its `actions` slot holds header actions (here the compact copy menu).
 
 ### Copying ingredients (#8)
@@ -145,7 +156,7 @@ Used on the recipe detail page below `md` (960 px) for the ingredients, once the
 
 - **Section of a form** (ingredients, steps): `v-card color="surface-container-low"` with a `v-card-title class="text-title-large"`.
 - **Recipe detail:** a plain header row (the recipe name as the page `h1`, the edit icon button at the end), then content on `surface`. No hero image: recipes have no image field, and the stock photo cost a third of a phone screen (#13).
-- **Lists the user selects from** (steps, ingredients, nav): `v-list class="md3-selectable"`. The active item gets the `secondary-container` fill. Don't write custom highlight CSS.
+- **Lists the user selects from** (steps, ingredients, nav): `v-list class="md3-selectable"`. The active item gets the solid `secondary` fill and a bold title (a pale container fill can't reach 3:1 against sand). Don't write custom highlight CSS.
 - **Step numbers:** `v-avatar color="secondary-container" size="32"` with the number as text. MDI only has numeric glyphs for 0–9.
 
 ### Feedback
@@ -168,6 +179,14 @@ Used on the recipe detail page below `md` (960 px) for the ingredients, once the
 
 ## Accessibility rules
 
+The target is WCAG 2.2 AA.
+
+- **Contrast:** text at least 4.5:1 (body text on any surface at least 7:1); field outlines, focus rings, icons and selected fills at least 3:1. Check every role pair in both themes after changing a colour.
+- **Opacity lowers contrast.** Vuetify's emphasis opacities are raised in `theme/palette.ts` (`variables`), and field outlines are drawn at full strength in `design-system.css`. Don't add `opacity` to text.
+- **Targets:** buttons and list rows are at least 44 by 44 px (`design-system.css` sets the minimum for every `v-btn`). The close button in a chip is 24 px, the WCAG minimum.
+- **Focus:** every control shows a 3 px ring in its own text colour; text fields show a 2 px primary outline. Never remove outlines.
+- **Reflow:** pages work at 320 px wide and at 200% zoom without horizontal scrolling. Never disable zoom.
+
 - Every icon-only button has `aria-label`. A tooltip is a description, not a name.
 - Anything clickable is a button, link or list item, never a bare `v-icon` with `@click`.
-- Colour is never the only signal: a selected ingredient also shows a check icon and bold text.
+- Colour is never the only signal: every selected item has a bold title, and a selected ingredient also shows a check icon.

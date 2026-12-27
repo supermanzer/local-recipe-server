@@ -8,11 +8,14 @@ import '~/assets/css/design-system.css'
 import { createVuetify } from 'vuetify'
 import { buildThemes } from '~/theme/palette'
 
-/** The one colour every role is generated from. Change this line to re-theme the app. */
-const SEED_COLOR = '#A0522D' // terracotta
+/**
+ * The colour every accent role is generated from. Change this line to re-colour the accents.
+ * The sand surfaces have their own hue: buildThemes' optional second argument.
+ */
+const SEED_COLOR = '#2E5E3A' // forest green
 
-/** 'light', 'dark', or 'system' (follows the device setting). */
-const DEFAULT_THEME = 'system'
+/** 'light' (sand), 'dark', or 'system' (follows the device setting). */
+const DEFAULT_THEME = 'light'
 
 const { light, dark } = buildThemes(SEED_COLOR)
 
@@ -27,7 +30,7 @@ export default defineNuxtPlugin((app) => {
             // Buttons: MD3 text button by default (pill shape, primary label).
             // Promote with variant="flat" (filled), "tonal" or "outlined"; see the button hierarchy in the docs.
             VBtn: { color: 'primary', variant: 'text', rounded: 'pill' },
-            VFab: { color: 'primary-container', rounded: 'lg' },
+            VFab: { color: 'primary', rounded: 'lg' },
 
             // Top app bar: on surface, icon buttons in neutral colour (not primary)
             VAppBar: { color: 'surface', VBtn: { color: undefined } },

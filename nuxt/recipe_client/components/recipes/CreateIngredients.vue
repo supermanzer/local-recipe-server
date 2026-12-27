@@ -49,7 +49,7 @@
                     </v-tooltip>
                 </v-col>
             </v-row>
-            <p v-if="!props.modelValue.length" class="text-body-medium text-md-on-surface-variant">
+            <p v-if="!props.modelValue.length" class="text-body-large text-md-on-surface-variant">
                 No ingredients yet.
             </p>
         </v-card-text>
